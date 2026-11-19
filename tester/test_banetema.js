@@ -378,10 +378,15 @@ function kjør(game){
   })();
 
   // 17. Trekontrast for ALLE baner som faktisk tegner trær (SENERE.md,
-  //     rettet etter ARDENNE). Bare mountain/forest/parkland-terreng kaller
-  //     dTree() — city/arid/volcanic/hedge bruker andre tegnefunksjoner
+  //     rettet etter ARDENNE). Bare mountain/forest/parkland-terreng leser
+  //     treeTint — city/arid/volcanic/hedge bruker andre tegnefunksjoner
   //     (dBush/dBuilding/dLavaRock/dHedge) som ikke leser treeTint i det
   //     hele tatt, så en bane utenfor disse tre terrengtypene er ikke med.
+  //
+  //     FJORD (terrain='fjord') TEGNER trær, men står likevel utenfor med
+  //     vilje: den henter tonene sine fra `lagPal` og måles derfor av sjekk 13
+  //     på 3:1 — strengere enn de 2,5:1 denne sjekken krever. Å ta den med her
+  //     ville bare målt et `treeTint` den ikke har.
   //     Kravet speiler bil-lakkeringenes «enten base eller acc»-regel: enten
   //     en treeTint-tone ELLER treeHi (den lyse toppen dTree() legger på når
   //     den finnes) må nå ~2,5:1 mot banens VERSTE bakketone. ARDENNE og

@@ -1245,6 +1245,38 @@ function buildTrackBg(TR){
     bx.fillStyle='#4a3420'; bx.fillRect(-1.5*s,2*s,3*s,6*s);
     bx.restore();
   }
+  // Gran. HVORFOR en egen funksjon og ikke bare en mørkere `tint` på dTree():
+  // bestillingen ber om bjørk OG gran, og krona er den eneste forskjellen som
+  // leses på 14 px — to runde kroner i hver sin grønnfarge blir ett slags tre i
+  // to farger. Grana får en takket stjernekrone, bjørka beholder dTree sin
+  // myke.
+  //
+  // Den MÅ være rotasjonssymmetrisk, og det er en målt lærdom og ikke en
+  // smakssak: første forsøk tegnet grana som stablede trekanter sett fra siden.
+  // Bakgrunnen bakes i verdenskoordinater og kameraet ROTERER med bilen, så
+  // hver trekant snudde med kjøreretningen — skjermbildet av fjellsida så ut
+  // som en rad retningspiler strødd i terrenget. Det er dessuten grunnen til at
+  // alle de andre vegetasjonsformene i spillet er sirkler: oppfra ER en gran
+  // rund, det er bare sidebildet som er en kjegle.
+  function dGran(x,y,s,tint,hiTint){
+    bx.save(); bx.translate(x,y); bx.rotate(rnd()*Math.PI*2);
+    bx.fillStyle='rgba(0,0,0,.3)';
+    bx.beginPath(); bx.ellipse(1.6*s,2*s,7.5*s,7*s,0,0,Math.PI*2); bx.fill();
+    bx.fillStyle=tint;
+    bx.beginPath();
+    for(let k=0;k<12;k++){
+      const a=k/12*Math.PI*2, r=(k%2===0?9:6.6)*s;
+      const px=Math.cos(a)*r, py=Math.sin(a)*r;
+      k===0?bx.moveTo(px,py):bx.lineTo(px,py);
+    }
+    bx.closePath(); bx.fill();
+    // Toppen sett ovenfra: den lyse, MÅLTE tonen i midten der treet er
+    // nærmest. Samme rolle som treeHi i dTree — resten av krona kan være
+    // mørkere enn bakken uten at treet forsvinner.
+    bx.fillStyle=hiTint;
+    bx.beginPath(); bx.arc(0,0,2.6*s,0,Math.PI*2); bx.fill();
+    bx.restore();
+  }
   function dRock(x,y,s,tint){
     bx.save(); bx.translate(x,y);
     bx.fillStyle=tint||(rnd()<.5?'#5b5b63':'#6b6b74');
@@ -1725,6 +1757,31 @@ function buildTrackBg(TR){
     scatterTerrain(140,18,(x,y)=>dLavaRock(x,y,0.8+rnd()*0.6),CL-0.10);
     scatterTerrain(22,40,(x,y)=>dLavaPool(x,y,1.1+rnd()*0.5),CL+0.06);
     placeCliffs(4);
+  } else if(terrain==='fjord'){
+    // Tonene hentes fra `lagPal` og ikke fra `treeTint`/`treeHi`, som er det
+    // eneste stedet denne grenen avviker fra de seks andre. Grunnen er kravet:
+    // bestillingen vil ha HVER landskapstone målt på 3:1 mot den verste
+    // bakketonen, og det er sjekk 13 (lagPal) som gjør det. `treeTint` måles av
+    // sjekk 17, som bare krever 2,5:1 og dessuten bare dekker
+    // mountain/forest/parkland. Å legge tonene der de måles strengest er
+    // billigere enn å måle dem to steder.
+    //
+    // «Tettest på fjellsida» kommer av sperrene og ikke av et tall: fjorden
+    // sperrer hele sjøsida, og det bare berget på innsiden gjør det samme over
+    // tregrensa. Stripa som er igjen er nøyaktig fjellsida under berget.
+    const P=TH.lagPal;
+    // Grana har den LAVESTE terskelen og er dermed den som står overalt;
+    // bjørka den høyeste, så den samler seg i lunder. Det er rekkefølgen en
+    // kystskog faktisk har, og den ble snudd etter første skjermbilde: med
+    // bjørka som den spredte ble hele fjellsida lysegrønn og grana forsvant.
+    // Antallene er HØYE sammenlignet med de andre banene (skog har 190), og det
+    // er fordi arealet er lite og ikke fordi skogen er tett: fjorden, berget og
+    // havnesletta sperrer til sammen mesteparten av lerretet, og
+    // scatterTerrain trekker punkter i HELE bildet. 520 forsøkte graner blir
+    // en normalt tett kystskog i den stripa som faktisk er ledig.
+    scatterTerrain(520,17,(x,y)=>dGran(x,y,0.75+rnd()*0.35,P.gran,P.granTopp),CL-0.09);
+    scatterTerrain(240,20,(x,y)=>dTree(x,y,0.55+rnd()*0.25,[P.bjork],P.bjorkTopp),CL+0.04);
+    scatterTerrain(70,26,(x,y)=>dRock(x,y,0.8+rnd()*0.5,P.stein),CL-0.14);
   } else if(terrain==='city'){
     // Byene får bygningene sine fra kvartalsrutenettet (dBuildingGrid) i
     // bakkelaget per bane i steg B og C. Det som blir igjen her er de spredte
@@ -3139,17 +3196,78 @@ const THEMES={
       s.sperr(p.x,p.y,R*1.4);
     } },
 
-  // FJORD er ny i den fjortende banen og har med vilje BARE det bakgrunnen
-  // trenger for å bygges: bakketoner, dekke og flekktype. Fjorden, fjellsida
-  // og naustrekka kommer i steg B og C, og da — ikke før — trenger temaet en
-  // `lagPal`, siden sjekk 14 i test_banetema.js krever tonene som data først
-  // når temaet faktisk TEGNER noe eget.
-  //
-  // Bakketonene er mørk kystlyng, og at de er mørke er et VALG for steg B:
-  // landskapstonene måles mot den VERSTE (lyseste) bakketonen på 3:1, så et
-  // lyst gråfjell og en snøtone må ha rom å nå opp i. #2a3b33 gir et tak på
-  // luminans 0,216, godt over en steingrå tone.
-  'FJORD':{ ground:['#17241f','#1f2f28','#2a3b33'], speckle:'grass', asphalt:'#363c40' }
+  // Bakketonene er mørk kystlyng, og at de er mørke var et VALG tatt i steg A
+  // for å gi steg B rom: hver landskapstone måles mot den VERSTE (lyseste)
+  // bakketonen på 3:1, og #2a3b33 (L=0,0386) setter gulvet på L≥0,2158. Alle ti
+  // tonene under klarer det ALENE — derfor har FJORD ingen `lagMot` i det hele
+  // tatt. Det er ikke tilfeldig: `lagMot` finnes for toner som fysisk aldri
+  // ligger mot bakken (et tak på en vegg), og på denne banen gjør alle ti det.
+  'FJORD':{ ground:['#17241f','#1f2f28','#2a3b33'], speckle:'grass', asphalt:'#363c40',
+    cluster:0.46,
+    // Målt mot #2a3b33: vann 3,45 · vannKant 5,18 · stein 3,76 · steinKant 3,26
+    // · sno 9,01 · snoKant 6,86 · gran 3,18 · granTopp 4,99 · bjork 5,55 ·
+    // bjorkTopp 7,50. Grantonen er den stramme: en gran SKAL være mørk, men en
+    // mørk gran på mørk lyng er nøyaktig ARDENNE-fella (trær på 1,00:1), så den
+    // er lyst opp til så vidt over kravet og ikke lenger.
+    //
+    // MERK at `steinKant` er MØRKERE enn `stein`, motsatt av vannkantene her og
+    // av kantene på MONTE SPIRA og VISTANOTTE. dFlate tegner kanten som en
+    // bredere flate UNDER, så en LYS kant blir en lys glorie rundt massen — og
+    // grå masse med lys glorie leses som en sky, noe skjermbildet av fjellsida
+    // viste tydelig. En mørk kant leser som skyggen i foten av et berg.
+    lagPal:{ vann:'#5a92a8', vannKant:'#86b2c4',
+             stein:'#8b9299', steinKant:'#80878e',
+             sno:'#d8e2e8', snoKant:'#b9c7d1',
+             gran:'#43936c', granTopp:'#62b98c',
+             bjork:'#8fbf6a', bjorkTopp:'#b5d98f' },
+    groundLayer(s){
+      const P=s.TH.lagPal, u=s.utside(), ut=s.TW+s.GRAVEL_SAFE+34;
+      const R=Math.min(s.bw,s.bh)*0.014;
+      // 1. FJORDEN på utsiden av kaia-strekket. Fire rader er ikke pynt: utenfor
+      //    banens omriss har lerretet bare `pad` (=TW*4+40=232) px, og med
+      //    `ut`=105 rekker rad fire forbi kanten. Det er MENINGEN — et hav som
+      //    slutter i en synlig bue leses som en dam, et hav som går ut av
+      //    bildet leses som åpen fjord.
+      //
+      //    `vann` og ikke `flate`: glimtet er det ene som skiller vann fra en
+      //    tørr flate bygget likt, og uten det blir fjorden en grå slette.
+      s.vann(s.belte(0.90,0.32,u,ut,R,4,260),{flate:P.vann,kant:P.vannKant});
+      // 2. SUNDET. Fjorden over dekker allerede utsiden fram til 0,32, så det
+      //    som mangler er vannet som kommer UT på innsiden — pollen i indre
+      //    felt. At vannet ikke tegnes selve krysningsstedet er gratis:
+      //    belte() sløyfer hver sirkel som kommer nærmere asfalten enn
+      //    CLEAR+r, så hullet der sundet går under banen oppstår av seg selv.
+      //    Brua som dekker hullet kommer i steg C.
+      s.vann(s.belte(0.29,0.37,-u,ut,R*0.85,3,150),{flate:P.vann,kant:P.vannKant});
+      // 3. FJELLSIDA på innsiden av sikksakken. Den ligger ut+120 inn med
+      //    vilje: båndet er en SPERRE for vegetasjon, og skal det stå trær
+      //    «tettest på fjellsida» må det finnes en stripe mellom asfalten og
+      //    berget der de kan stå. Tregrensa er altså bokstavelig her — bart
+      //    berg over, skog under.
+      //
+      //    `sving` er nede på 70 og ikke 220 som fjorden. Det er MÅLT på
+      //    oversiktsbildet: med stor drift brøt berget opp i løsrevne grå øyer
+      //    midt i indre felt, fordi driften skjøv sirkler innenfor CLEAR av en
+      //    ANNEN del av banen i sikksakken og de ble sløyfet. En elv tåler å
+      //    bukte seg; en fjellside som hopper leses som skyer.
+      s.flate(s.belte(0.36,0.90,-u,ut+200,R*1.2,4,70),{flate:P.stein,kant:P.steinKant});
+      // 4. SNØEN på de høyeste punktene (Toppen/Utsikten). Den legges MIDT i
+      //    bergbåndet og ikke bortenfor det: snø som ligger utenfor steinen
+      //    leses som is på et vann, snø oppå steinen leses som en topp.
+      s.flate(s.belte(0.70,0.82,-u,ut+200+R*1.4,R*0.95,2,50),{flate:P.sno,kant:P.snoKant});
+      // 5. Ingen tegning — bare en sperre, på BEGGE sider av kaia-strekket.
+      //    Uten den sto skogen like tett her som på fjellet, og en kai med skog
+      //    på er ingen kai. Bestillingen ber om trær «tettest på fjellsida», og
+      //    det er en fordeling og ikke en farge: den kan bare oppnås ved å ta
+      //    vekk et sted de ellers ville stått. `sperr` finnes nettopp for å
+      //    gjøre det uten å male noe.
+      //
+      //    Stripa mellom asfalten og vannet er dessuten der naustrekka skal stå
+      //    i steg C. Den skal være åpen når den tiden kommer.
+      [1,-1].forEach(function(side){
+        s.belte(0.90,0.32,u*side,ut,R*1.3,5,60).forEach(b=>s.sperr(b.x,b.y,b.r));
+      });
+    } }
 };
 // Standardverdiene ligger her i stedet for spredt utover tegnekoden, slik at en
 // bane som mangler et felt får det samme som alle andre og ikke en tilfeldig

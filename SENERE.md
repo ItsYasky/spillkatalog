@@ -65,6 +65,8 @@ høyst én linje under som sier hvor i koden det gjelder.
   Spillet ber aldri om fullskjerm selv (`requestFullscreen` finnes ikke i fila), så spilleren må bruke nettleserens egen. En F-tast eller et ikon i hovedmenyen ville gjort `fullscreenchange`-lytteren fra pauserettelsen til den vanlige veien inn og ut i stedet for en vi bare arver — og Safaris vindus-fullskjerm (grønn knapp) fyrer ikke den hendelsen i det hele tatt, der er det bare `blur` som fanger oss.
 - [GRAND PRIX] `spc`-fallbacken i `drawCarStatic` er død kode – liten – 2026-11-14
   `const spc=lv.spc||lv.hel` (linje 5434) fantes fordi SKINS manglet `spc`. Nå er lagenes lakker de eneste som finnes, og `test_lag.js` krever at alle fem fargene står skrevet ut på hver av dem — `lv.spc` kan altså ikke være tom lenger. Fallbacken skjuler i praksis en glemt `spc` for sprite-tegningen mens testen fanger den; rydd den bort når noen likevel er inne i `drawCarStatic`.
+- [GRAND PRIX] `scene` kan ikke tegne en flate UTEN å sperre for vegetasjon – liten – 2026-11-19
+  `dFlate` legger alltid blobbene i `sperrer`, så alt et bakkelag maler blir samtidig forbudt område for trær. Det stemmer for vann, men ikke for bakke man kan gro på: en skogkledd fjellside er umulig å tegne. FJORD løser det ved å legge berget BAK en treløs stripe, som er riktig der (tregrense), men en `flate(blobs,pal,{sperr:false})` ville åpnet for skog på en åsside. Tas når en bane faktisk trenger det, ikke før.
 
 ## Arkaden (felles)
 
