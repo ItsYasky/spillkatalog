@@ -3198,12 +3198,31 @@ const THEMES={
 
   // Bakketonene er mørk kystlyng, og at de er mørke var et VALG tatt i steg A
   // for å gi steg B rom: hver landskapstone måles mot den VERSTE (lyseste)
-  // bakketonen på 3:1, og #2a3b33 (L=0,0386) setter gulvet på L≥0,2158. Alle ti
-  // tonene under klarer det ALENE — derfor har FJORD ingen `lagMot` i det hele
-  // tatt. Det er ikke tilfeldig: `lagMot` finnes for toner som fysisk aldri
-  // ligger mot bakken (et tak på en vegg), og på denne banen gjør alle ti det.
+  // bakketonen på 3:1, og #2a3b33 (L=0,0386) setter gulvet på L≥0,2158. De ti
+  // landskapstonene klarer det ALENE; av de fem landemerketonene steg C la til
+  // er det bare BÅTÅPNINGEN som ikke gjør det, og det er nettopp tilfellet
+  // `lagMot` finnes for — en åpning ligger i en vegg, ikke i lyngen.
   'FJORD':{ ground:['#17241f','#1f2f28','#2a3b33'], speckle:'grass', asphalt:'#363c40',
     cluster:0.46,
+    // Naustrekka ligger på kaia, og tallet er valgt og ikke anslått. Tre ting
+    // står alt på start/mål-strekket: tribunene (begge sider, t=0 ± 0,006),
+    // flomlysmastene på VANNSIDA (t = 0,0374 · 0,1123 · 0,1872 …, 115 px ut) og
+    // rett-modus-sona (t = 0,032–0,146, målt i steg A). Rekka er ~300 px lang,
+    // altså ±0,014, og 0,075 er midt mellom de to første mastene — der er det
+    // 240 px klaring til masta i hver ende. landmarkT er dessuten der harnessen
+    // setter kameraet, så dette er også utsnittet skjermbildene tas i.
+    landmarkT:0.075,
+    // Brua og sundet er SAMME strekning, og derfor står intervallet ÉTT sted:
+    // `groundLayer` legger vannet som skal ligge UNDER brua, og `landmark`
+    // tegner dekket som skal ligge OVER vannet. Skrevet to steder er det bare
+    // et spørsmål om tid før brua ender i en lyngbakke — samme begrunnelse som
+    // `JX/JY` på SERPENTINAs kran og `vinY` på CAMPAGNAs mølle.
+    //
+    // Feltet må være med i `makeTheme` for å overleve dit: `t.theme` er
+    // IKKE temaobjektet her, det er makeTheme-kopien, og den tar bare med
+    // felter den kjenner. Samme grunn som `mow` (bare TEMPIO) og `treeHi`
+    // (bare fire baner) står der.
+    bru:{t0:0.29,t1:0.37},
     // Målt mot #2a3b33: vann 3,45 · vannKant 5,18 · stein 3,76 · steinKant 3,26
     // · sno 9,01 · snoKant 6,86 · gran 3,18 · granTopp 4,99 · bjork 5,55 ·
     // bjorkTopp 7,50. Grantonen er den stramme: en gran SKAL være mørk, men en
@@ -3215,11 +3234,38 @@ const THEMES={
     // bredere flate UNDER, så en LYS kant blir en lys glorie rundt massen — og
     // grå masse med lys glorie leses som en sky, noe skjermbildet av fjellsida
     // viste tydelig. En mørk kant leser som skyggen i foten av et berg.
+    //
+    // Steg C la til fem toner, og de to første er de eneste som krevde et valg.
+    //
+    // `naust` er IKKE falurødt. Tradisjonsfargen #c0392b måler 2,18:1 mot
+    // #2a3b33 og stryker, og det er ikke til å justere seg ut av: kravet er
+    // L≥0,2158, og rent rødt (#ff0000) har L=0,2126. INGEN mettet rød klarer
+    // 3:1 mot denne bakken. Tonen er derfor falurødt lysnet til solbelyst
+    // koboltrødt, 3,27:1 (L=0,2399) — så vidt over, og ikke lenger, for hvert
+    // hakk lysere er et hakk lenger fra et naust.
+    //
+    // `naustDor` er den mørke båtåpningen i sjøgavlen, og den finnes fordi
+    // naustet ikke kan tegnes med mørkt TAK. Et naust sett ovenfra er mest tak,
+    // og den mørke tonen her måler 1,07:1 mot bakken — en rad mørke tak på mørk
+    // lyng er nøyaktig ARDENNE-fella (trær på 1,00:1) i ny drakt. Hele den
+    // malte kroppen er derfor rød, og det mørke er åpningen båten dras inn
+    // gjennom: 3,51:1 mot veggen, og det er ÅPNINGEN som skiller et naust fra
+    // en bod. Mot veggen og ikke mot bakken — se `lagMot`.
+    //
+    // De tre siste er rene målinger uten valg: dekke 4,45 · rekkverk 9,96 ·
+    // lys 9,52. `dekke` er den MØRKESTE av de tre grå kandidatene som klarte
+    // kravet, fordi rekkverket skal leses mot dekket: 2,24:1 mot #9a9fa5 og
+    // bare 1,88:1 mot #a9aeb4.
     lagPal:{ vann:'#5a92a8', vannKant:'#86b2c4',
              stein:'#8b9299', steinKant:'#80878e',
              sno:'#d8e2e8', snoKant:'#b9c7d1',
              gran:'#43936c', granTopp:'#62b98c',
-             bjork:'#8fbf6a', bjorkTopp:'#b5d98f' },
+             bjork:'#8fbf6a', bjorkTopp:'#b5d98f',
+             naust:'#dd5f45', naustDor:'#2f3338',
+             dekke:'#9a9fa5', rekkverk:'#e7ecf0', lys:'#fde68a' },
+    // Båtåpningen leses mot naustveggen den står i. Samme unntak som taket på
+    // ARDENNE, ALPEN og DISCESA.
+    lagMot:{ naustDor:'naust' },
     groundLayer(s){
       const P=s.TH.lagPal, u=s.utside(), ut=s.TW+s.GRAVEL_SAFE+34;
       const R=Math.min(s.bw,s.bh)*0.014;
@@ -3232,13 +3278,20 @@ const THEMES={
       //    `vann` og ikke `flate`: glimtet er det ene som skiller vann fra en
       //    tørr flate bygget likt, og uten det blir fjorden en grå slette.
       s.vann(s.belte(0.90,0.32,u,ut,R,4,260),{flate:P.vann,kant:P.vannKant});
-      // 2. SUNDET. Fjorden over dekker allerede utsiden fram til 0,32, så det
-      //    som mangler er vannet som kommer UT på innsiden — pollen i indre
-      //    felt. At vannet ikke tegnes selve krysningsstedet er gratis:
-      //    belte() sløyfer hver sirkel som kommer nærmere asfalten enn
-      //    CLEAR+r, så hullet der sundet går under banen oppstår av seg selv.
-      //    Brua som dekker hullet kommer i steg C.
-      s.vann(s.belte(0.29,0.37,-u,ut,R*0.85,3,150),{flate:P.vann,kant:P.vannKant});
+      // 2. SUNDET, pollen i indre felt. At vannet ikke tegnes selve
+      //    krysningsstedet er gratis: belte() sløyfer hver sirkel som kommer
+      //    nærmere asfalten enn CLEAR+r, så hullet der sundet går under banen
+      //    oppstår av seg selv. Brua som dekker hullet tegnes i `landmark`.
+      const B=s.TH.bru;
+      s.vann(s.belte(B.t0,B.t1,-u,ut,R*0.85,3,150),{flate:P.vann,kant:P.vannKant});
+      // 2b. Sundets YTRE halvdel. Fjorden over rekker bare til 0,32, mens brua
+      //     går til 0,37 — altså hadde de siste 0,05 av brua hatt poll på
+      //     innsiden og tørr lyng på utsiden, og en bru med land i den ene
+      //     enden er en veifylling. Dette er et EGET kall og ikke en utvidelse
+      //     av fjordbåndet over, nettopp fordi fjorden er målt og
+      //     skjermbildeverifisert i steg B: å flytte 0,32 til 0,37 der ville
+      //     trukket hele fjorden om og endret bildet den ble godkjent på.
+      s.vann(s.belte(B.t0,B.t1,u,ut,R*0.85,3,150),{flate:P.vann,kant:P.vannKant});
       // 3. FJELLSIDA på innsiden av sikksakken. Den ligger ut+120 inn med
       //    vilje: båndet er en SPERRE for vegetasjon, og skal det stå trær
       //    «tettest på fjellsida» må det finnes en stripe mellom asfalten og
@@ -3267,6 +3320,185 @@ const THEMES={
       [1,-1].forEach(function(side){
         s.belte(0.90,0.32,u*side,ut,R*1.3,5,60).forEach(b=>s.sperr(b.x,b.y,b.r));
       });
+    },
+    // To byggverk i ett landemerke, og de står her av samme grunn: `landmark`
+    // er det ENESTE steget som kjøres etter asfalten og kerbene. Naustrekka må
+    // dit fordi den skal ligge oppå vannkanten, og brua fordi dekket skal
+    // ERSTATTE grusen i stedet for å ligge ved siden av den. De rører ikke
+    // hverandre — naustene står på t≈0,075, brua på 0,29–0,37.
+    landmark(s){
+      const P=s.TH.lagPal, bx=s.bx, u=s.utside();
+      // ── et bånd som FØLGER banen, d0→d1 px ut, på BEGGE sider ─────────────
+      // Brua er ikke et bygg ved siden av banen, den er en flate langs den, og
+      // da er `plasser` feil verktøy: ett anker gir én tangent, og over 0,08 av
+      // runden (≈830 px) dreier banen så mye at et rotert rektangel ville
+      // skåret inn på asfalten i den ene enden og ut i lyngen i den andre.
+      // Derfor samme gang langs PATH som belte() og rutenett() bruker.
+      function baand(t0,t1,d0,d1,farge){
+        const i0=Math.round(t0*s.PN), i1=Math.round(t1*s.PN);
+        bx.fillStyle=farge;
+        [1,-1].forEach(function(side){
+          bx.beginPath();
+          for(let i=i0;i<=i1;i++){
+            const a=s.PATH[i%s.PN], h=s.heading[i%s.PN];
+            const x=a[0]-Math.sin(h)*side*d0+s.ox, y=a[1]+Math.cos(h)*side*d0+s.oy;
+            if(i===i0) bx.moveTo(x,y); else bx.lineTo(x,y);
+          }
+          for(let i=i1;i>=i0;i--){
+            const a=s.PATH[i%s.PN], h=s.heading[i%s.PN];
+            bx.lineTo(a[0]-Math.sin(h)*side*d1+s.ox, a[1]+Math.cos(h)*side*d1+s.oy);
+          }
+          bx.closePath(); bx.fill();
+        });
+      }
+      // Samme gang, men som en STREK d px ut — til rekkverket.
+      function kant(t0,t1,d,bredde,farge){
+        const i0=Math.round(t0*s.PN), i1=Math.round(t1*s.PN);
+        bx.strokeStyle=farge; bx.lineWidth=bredde; bx.lineCap='butt'; bx.lineJoin='round';
+        [1,-1].forEach(function(side){
+          bx.beginPath();
+          for(let i=i0;i<=i1;i++){
+            const a=s.PATH[i%s.PN], h=s.heading[i%s.PN];
+            const x=a[0]-Math.sin(h)*side*d+s.ox, y=a[1]+Math.cos(h)*side*d+s.oy;
+            if(i===i0) bx.moveTo(x,y); else bx.lineTo(x,y);
+          }
+          bx.stroke();
+        });
+      }
+
+      // ── BRUA over sundet ──────────────────────────────────────────────────
+      const B=s.TH.bru;
+      // Avstandene er målt mot det som alt ligger der, ikke anslått. Grusvollen
+      // er `TW+GRAVEL_SAFE`=71 px bred, og asfaltkanten over den `TW+5`=53, så
+      // et dekke fra 53 til 78 dekker ALL synlig grus i bruintervallet — som er
+      // nettopp det bestillingen ber om, rekkverk i stedet for grus.
+      //
+      // Prisen er målt og godtatt: kerbene går radielt til `TW+8`=56, så dekket
+      // skjuler de ytterste 3 px av dem. Det gjelder bare de 13,6 % av
+      // bruintervallet som har kerb i det hele tatt (maks |smoothCurv| er 0,064
+      // her, så dette er slake kurver), og fysikken leser ikke kerbene — de er
+      // maling, som alt annet i dette steget.
+      const INN=s.TW+5, UT=s.TW+30, SKYGGE=s.TW+74;
+      // Skyggen FØRST og bredere enn dekket, så dekket legger seg oppå og det
+      // ikke kan bli en skjøt mellom dem.
+      //
+      // Skyggen er ikke stemning, den er det som gjør brua LESBAR. Dekket måler
+      // 1,29:1 mot vannet under — altså ingenting; et grått dekke over en grå-
+      // blå fjord er én flate. `rgba(0,0,0,.38)` over vannet gir #385b68, som
+      // er 2,13:1 mot vannet og 2,75:1 mot dekket, og det er den mørke renna på
+      // hver side som sier at dekket ligger OVER noe. Alfaen er den høyeste av
+      // de fire målte som fortsatt leser som skygge og ikke som et svart hull.
+      baand(B.t0,B.t1,INN,SKYGGE,'rgba(0,0,0,.38)');
+      baand(B.t0,B.t1,INN,UT,P.dekke);
+      // Landkar i hver ende: dekket 12 px bredere over 0,006 av runden (≈62 px).
+      // Et dekke som bare slutter midt i lyngen leses som at veien er malt grå
+      // et stykke; en bredere kloss i enden leses som at brua lander.
+      baand(B.t0,B.t0+0.006,INN,UT+12,P.dekke);
+      baand(B.t1-0.006,B.t1,INN,UT+12,P.dekke);
+      // Rekkverket får armcoens tre-strøks-behandling, og det er en MÅLING:
+      // 1,8 px hvitt måler bare 2,24:1 mot dekket det ligger på, men 6,09:1 mot
+      // den 4 px brede understreken (rgba(0,0,0,.45) over dekket = #55575b).
+      // Det er understreken som bærer kontrasten, akkurat som på gateveggene.
+      kant(B.t0,B.t1,UT-4,4,'rgba(0,0,0,.45)');
+      kant(B.t0,B.t1,UT-5,1.8,P.rekkverk);
+      // Stolpene, og de står SKRÅTT innover fra rekkverket: en stolpe tegnet som
+      // en prikk på streken forsvinner i streken.
+      const bi0=Math.round(B.t0*s.PN), bi1=Math.round(B.t1*s.PN);
+      bx.fillStyle='rgba(0,0,0,.45)';
+      for(let i=bi0;i<=bi1;i+=9){
+        const a=s.PATH[i%s.PN], h=s.heading[i%s.PN];
+        const nx=-Math.sin(h), ny=Math.cos(h);
+        [1,-1].forEach(function(side){
+          const x=a[0]+nx*side*(UT-9)+s.ox, y=a[1]+ny*side*(UT-9)+s.oy;
+          bx.beginPath(); bx.arc(x,y,2.2,0,Math.PI*2); bx.fill();
+        });
+      }
+      // Brulyktene: tre per side, og gløden settes på SELVE lampa (ikke på
+      // rekkverket under) — se `scene.lokal` for hvorfor det er en egen regel.
+      // Her er lampa alt i bg-koordinater, så `bgAtT` holder.
+      for(let k=0;k<3;k++){
+        const q=s.bgAtT(B.t0+(B.t1-B.t0)*(k+0.5)/3);
+        [1,-1].forEach(function(side){
+          const x=q.x+q.nx*side*(UT-7), y=q.y+q.ny*side*(UT-7);
+          bx.fillStyle=P.lys;
+          bx.beginPath(); bx.arc(x,y,3.4,0,Math.PI*2); bx.fill();
+          s.lys(x,y,P.lys,15);
+        });
+      }
+
+      // ── NAUSTREKKA på kaia ───────────────────────────────────────────────
+      // `avstandUt`=CLEAR=97 er ikke et estimat: det er den samme klaringen
+      // vegetasjonen og vannet bruker, så `clearFootprint` har ingen grunn til å
+      // skyve ankeret utover, og vannkanten ligger per konstruksjon på nøyaktig
+      // 97 px (belte() sløyfer hver sirkel med distToPath < CLEAR+r). Naustene
+      // får dermed føttene i sjøen uten at tallet står to steder.
+      //
+      // `hoyde`=50 er rekkevidden UTOVER i tegninga (kropp ≤36 px + slipp 12),
+      // ikke en vegghøyde — det er lerretstaket `plasser` måler mot, se
+      // DISCESA-fella. 97+50=147 av 232 px pad.
+      const p=s.plasser(s.TH.landmarkT,u,150,s.CLEAR,50);
+      const L=p.halvLengde*2;
+      // Naustene er SMÅ med vilje. Et naust er en båtbod, og størrelse er en
+      // feilkilde på linje med farge: en rad på fire store bygg hadde lest som
+      // et industriområde. 300 px kai delt på ~46 px gir sju bygg på ~30 px.
+      const n=Math.max(3,Math.round(L/46)), steg=L/n, BR=Math.min(30,steg*0.68);
+      // Lampepunktene samles opp og gløden settes etter `restore`. Gløden kan
+      // ikke settes inne i rammen: `addLight` lagrer verdenskoordinater, mens
+      // alt mellom save/restore er i naustets egen ramme.
+      const naustLys=[];
+      bx.save(); bx.translate(p.x,p.y); bx.rotate(p.ang+(p.side>0?Math.PI:0));
+      for(let k=0;k<n;k++){
+        const cx=-L/2+steg*(k+0.5);
+        // Variasjonen hentes fra `nAt` på naustets EGEN verdensposisjon, ikke
+        // fra `s.rnd()`. `rnd` er en delt strøm: ett ekstra trekk her forskyver
+        // all vegetasjon som trekkes etterpå, og hele banens fingeravtrykk fra
+        // steg B med den. Samme grunn som `krnd` i runde 4 steg C3.
+        const q=s.lokal(p,cx,0);
+        const v=s.nAt(q.x*3,q.y*3);
+        const dyp=26+Math.round(v*10);          // 26–36 px fra kaia og ut i sjøen
+        // Lokal −y peker BORT fra banen, altså mot sjøen. Kroppen går fra 6 px
+        // på innsiden av ankeret (kaia) og `dyp` px utover.
+        bx.fillStyle=P.naust;
+        bx.fillRect(cx-BR/2,-dyp,BR,dyp+6);
+        // Mønet løper fra kaia til sjøgavlen, for det er den retningen et
+        // naust vender. Lysningen er lovlig uten måling fordi den bare LYSNER:
+        // rgba(255,255,255,.12) over veggen gir #e1725b, og en tone som er
+        // lysere enn veggen kan ikke senke veggens 3,27:1 mot bakken.
+        bx.strokeStyle='rgba(255,255,255,.12)'; bx.lineWidth=2;
+        bx.beginPath(); bx.moveTo(cx,-dyp+3); bx.lineTo(cx,4); bx.stroke();
+        // Båtåpningen i sjøgavlen — det som skiller et naust fra en bod.
+        bx.fillStyle=P.naustDor;
+        bx.fillRect(cx-BR*0.3,-dyp,BR*0.6,9);
+        // Takskjegget mot kaia: en mørk strek er det som gjør flaten til et
+        // bygg sett ovenfra i stedet for et malt rektangel.
+        bx.fillStyle='rgba(0,0,0,.30)';
+        bx.fillRect(cx-BR/2,4,BR,3);
+        // Slippen ut i vannet, på annethvert naust. Alle sju med slipp ble en
+        // sammenhengende brygge; halvparten leser som enkeltnaust.
+        if(k%2===0){
+          bx.fillStyle=P.dekke;
+          bx.fillRect(cx-BR*0.22,-dyp-12,BR*0.44,12);
+        }
+        // Kailampe på annethvert naust, i motfase til slippene, så hvert naust
+        // har én detalj og ikke to eller ingen.
+        if(k%2===1){
+          const lx=cx+BR/2-2, ly=1;
+          bx.fillStyle=P.lys;
+          bx.beginPath(); bx.arc(lx,ly,3,0,Math.PI*2); bx.fill();
+          naustLys.push([lx,ly]);
+        }
+      }
+      bx.restore();
+      // Gløden legges ETTER `restore`, i de SAMME lokale punktene lampene ble
+      // tegnet i, gjennom `s.lokal` — den tar både vendingen for `side>0` og
+      // høyden over ankeret. Begge er feil som alt har skjedd (B3/B4).
+      naustLys.forEach(function(l){
+        const g=s.lokal(p,l[0],l[1]);
+        s.lys(g.x,g.y,P.lys,16);
+      });
+      // Sperra dekker hele rekka, ikke bare ankeret: uten den vokser det bjørk
+      // mellom naustene, og en kai med skog på er ingen kai.
+      s.sperr(p.x,p.y,L*0.6);
     } }
 };
 // Standardverdiene ligger her i stedet for spredt utover tegnekoden, slik at en
@@ -3293,6 +3525,10 @@ function makeTheme(navn){
     cityPal: t.cityPal || null,
     roofPal: t.roofPal || null,
     landmarkT: t.landmarkT==null ? null : t.landmarkT,
+    // FJORDs bruintervall. Står her og ikke to steder fordi `groundLayer`
+    // legger vannet UNDER brua og `landmark` tegner dekket OVER vannet — se
+    // kommentaren over `bru` i temaet.
+    bru: t.bru || null,
     groundLayer: t.groundLayer || null,
     landmark: t.landmark || null,
     // Fargene bakkelaget og landemerket tegner med, oppgitt som DATA og ikke

@@ -2070,6 +2070,231 @@ etter: `previewLivery(LABIRINTO).navn==='Rosé'`, `base=#d79a7b`.
 `chrome_harness.py maal` er ikke kjørt — porten gjelder `buildTrackBg` og
 temaene, og ingen av dem er rørt.
 
+### GRAND PRIX — FJORD, den fjortende banen (`vintage_f1.html`)
+
+Oppdraget står i sin helhet i [`prompter/grand-prix-baner-fjord.md`](prompter/grand-prix-baner-fjord.md).
+Fem steg: A geometri + minimalt tema, B landskapet, C landemerket/brua/nattlys,
+D tunnelen (D1 visuelt, D2 harde vegger er valgfritt og må avklares først),
+E sluttest.
+
+| Steg | Status | Commit | Innhold | Test |
+|---|---|---|---|---|
+| A | ferdig | `69cbc34` | FJORD i `TRACKS` + minimalt `THEMES`-tema, geometrilåsen utvidet til 14 | `test_banegeometri.js` (14/14), `test_banetema.js` (218/218), `test_ai_sim.js`, `chrome_harness.py maal` |
+| B | ferdig | `b42bd03` | `groundLayer` for `terrain:'fjord'` | `test_banetema.js` (220/220), `test_banegeometri.js` uendret på 14, `chrome_harness.py maal` (FJORD 22,6 ms) |
+| C | ferdig | `—` | Naustrekka, brua og nattlysene | `test_banetema.js` (221/221), `test_banegeometri.js` uendret, `chrome_harness.py maal` + ny `margin` |
+
+**Avvik verdt å vite i steg A:**
+
+Banen er skrevet av nøyaktig som bestilt, og to tall beviser at avskriften er
+riktig: **PATH-lengden er 10418 px og PN er 828**, begge bokstavelig talt det
+bestillingen lovet. Ingen kontrollpunkt er rørt. Men TRE av tallene i
+bestillingen lot seg ikke reprodusere, og siden prompten sa «avviker den, har
+du skrevet av feil» er det verdt å vise hva de faktisk måler:
+
+1. **Minste svingradius ~74 px finnes ikke i noen formel jeg kan konstruere, og
+   kravet holder likevel med god margin.** Målt på FJORD:
+
+   | formel | FJORD |
+   |---|---|
+   | `1/max abs(smoothCurv)` (enhetsløs) | 13,5 |
+   | `steglengde/max abs(smoothCurv)` (px) | **170** |
+   | omskreven sirkel av tre PATH-punkt | **141** |
+   | samme på `raceLine` | 144 |
+
+   Den ENESTE kandidaten der alle tretten gamle banene klarer sitt eget gulv er
+   `steg/maxSmooth` (de gamle ligger på 130–258 px mot gulv på 59–101). Med den
+   måler FJORD **170 px mot et gulv på 71** (`TW+GRAVEL_SAFE` = 48+23), altså
+   2,4x margin. Tre-punktsradien kan ikke være den tiltenkte formelen, for da
+   måler MONTE SPIRA 44 px mot sitt eget gulv på 71 — en bane som har ligget i
+   spillet siden starten. **Tallet 74 er trolig `max abs(smoothCurv)` = 0,0739
+   lest som piksler.** Det substansielle kravet — ingen sving er trangere enn
+   kerb og grus får plass inni — er altså oppfylt, og FJORD er faktisk en av de
+   SLAKERE banene i feltet (3. slakest av 14 på rå treperktsradius).
+2. **«~28 % krappe partier» gjelder bare ved en terskel ingen i koden bruker.**
+   Ved `abs(smoothCurv)>0,03` måler FJORD 31,6 % og ved 0,04 måler den 22,7 %,
+   så 28 % ligger rundt 0,033. Spillets EGEN terskel er 0,014 (den
+   `findStraightZones` bruker), og der måler FJORD **57,1 %** — i den slakere
+   halvdelen av feltet, mot MONTE SPIRA 70,6 %, ALPEN 69,3 % og DISCESA 68,8 %.
+3. **`straightCount:2` ga ÉN sone, og det er normalt og ikke en feil.**
+   `findStraightZones` krever at hver sone er minst 10 % av runden, så den
+   leverer færre soner enn det blir bedt om når banen ikke har dem — MONTE
+   SPIRA ber også om 2 og får 1. Viktigere er HVOR sona ligger: målt til
+   **t = 0,032–0,146**, altså på kaia rett etter start/mål. Det er nøyaktig det
+   steg C krever («banen har rett-modus-sonen sin på kaia, ikke på brua»), og
+   brua skal ligge på 0,29–0,37. Det er bekreftet på oversiktsbildet, der den
+   lilla sona ligger på start/mål-strekket.
+
+**To påstander i bestillingen om temaet stemmer ikke, og temaet er lagt inn av
+en annen grunn enn den oppgitte:**
+
+4. **Et manglende `THEMES['FJORD']` ville IKKE fått banen til å kaste i
+   `buildTrackBg`.** `makeTheme(navn)` gjør `THEMES[navn] || {}` og gir en
+   standardverdi for HVERT felt, så en bane uten tema blir en bane som ser ut
+   som standard — ikke en som krasjer. Temaet er lagt inn likevel, og det er
+   riktig, men den ekte grunnen er sjekk 12 i `test_banetema.js`: den krever at
+   signaturen `asfalt|ground|runoff` er UNIK per bane, og fjortende bane på
+   standardverdiene ville kollidert med standarden.
+5. **Kravet om «≥3:1 internt mellom bakketonene» finnes ikke.** Sjekk 5 krever
+   bare 2–3 gyldige hex. 3:1-regelen er sjekk 13, og den måler LANDSKAPS- og
+   landemerketoner mot den VERSTE bakketonen — den biter altså først fra steg B.
+   Bakketonene er likevel valgt mørke med vilje (`#17241f`/`#1f2f28`/`#2a3b33`,
+   tak på luminans 0,216), for det er steg B som trenger rommet: et grått fjell
+   og en snøtone skal nå 3:1 OVER den verste bakketonen, og da kan ikke bakken
+   ligge lyst.
+
+**En test måtte endres, og det er en direkte følge av bestillingen og ikke et
+funn:** `test_innstillinger.js` krevde at «nøyaktig fire baner har en annen
+naturligTid enn DAG». FJORDs bestilte `SOLNEDGANG` gjør dem fem. Tallet er
+hevet til 5 og FJORD er navngitt i en egen sjekk ved siden av de fire andre —
+det eksakte tallet er beholdt med vilje, slik at en bane som stille får en
+døgntid ingen har bedt om fortsatt gir stryk.
+
+**Geometrilåsen er utvidet BEVISST, i to trinn.** Først er de tretten gamle
+bekreftet bit-identiske mot den gamle låsen (alle meldte `uendret`, bare FJORD
+meldte `NY BANE`), og FØRST da er `geo_laas.json` skrevet på nytt. At de gamle
+er urørt er dessuten bevist av diffen på selve låsefila: **13 linjer lagt til,
+0 fjernet.** Låsen dekker nå 14 baner.
+
+**AI-simuleringen på FJORD er ren i alle fire konfigurasjonene** — og bedre enn
+kravet, ikke så vidt innenfor det:
+
+| modus / nivå | spredning L8 | vegg | utenfor | brudd | beste |
+|---|---|---|---|---|---|
+| CASUAL / MIDDELS | 0,420 | 0 | 0 | 0 | 45,19 |
+| CASUAL / ULTRA | 0,738 | 0 | 0 | 0 | 36,68 |
+| REALISTISK / MIDDELS | 0,378 | 0 | 0 | 0 | 39,96 |
+| REALISTISK / ULTRA | 0,720 | 0 | 0 | 0 | 26,03 |
+
+Spredningen er under én runde overalt (verste 0,74), og **null veggtreff, null
+tid utenfor banen og null banegrensebrudd** — altså ikke en ny utligger som
+SERPENTINA, som ligger på 6,65 brudd i sin verste konfigurasjon. Ingen sving
+måtte åpnes: hverken Svingane (0,76) eller Naustsvingen (0,93) ga AI-en
+problemer, så ingen `width` er rørt.
+
+**De tretten gamle banene er bekreftet uendret FELT FOR FELT**, ikke bare på de
+fire tallene `test_ai_compare.js` skriver. Sammenligningen gikk over `steps`,
+`finished`, `wallHitsPerCar`, `offFracPerCar`, `violPerCar`, `otFrac`,
+`besteLap`, `medLap`, `spreadLap1`, `spreadLap4` og `spreadLap8` for alle 52
+konfigurasjoner (13 baner x 4) mot `ai_baseline_lag_E.json`: **0 ulike felt av
+572**, 4 nye konfigurasjoner (FJORD) og 0 forsvunne. Det bekrefter samtidig at
+simuleringen er deterministisk nok til å bære en slik påstand — at en fjortende
+bane legges til i `TRACKS` flytter ikke ett siffer på de tretten andre.
+
+**Byggeporten er grønn:** `chrome_harness.py maal` bygger alle 14, FJORD på
+12,3 ms (3826x3169 px, `bgScale` 1,000) mot budsjettet på 100 ms, sum 205,5 ms.
+`nattlys 0` og `beveg 0` er RIKTIG i steg A — begge kommer i steg C.
+
+**`terrain:'fjord'` er en ukjent terrengtype overalt, og det er håndtert pent
+av seg selv.** Hverken vegetasjonskjeden eller den levende ambient-kjeden har
+en `fjord`-gren, så banen strør ingen trær og tegner ingen fugler — og kaster
+ingen steder. Den tomme bakken i oversiktsbildet er altså forventet, ikke en
+manglende kobling.
+
+**Avvik verdt å vite i steg B:**
+
+`groundLayer` for `terrain:'fjord'` er bygget av `scene`-primitivene alene, og
+rekkefølgen er selve poenget: berget legges FØR den treløse stripa, slik at
+fjellsida kan være skogkledd nedentil og bar over. Det er en omvei, og årsaken
+står i `SENERE.md`: `dFlate` legger ALT den maler i `sperrer`, så en flate og en
+skog kan ikke ligge på samme sted. På FJORD er omveien riktig uansett — en
+tregrense ER en treløs stripe — men den er ikke en generell løsning.
+
+**Vannkanten er målt, ikke tegnet etter øyemål.** `belte()` slipper enhver
+sirkel med `distToPath(sentrum) < CLEAR + r`, så fjordens nære kant ligger på
+nøyaktig `CLEAR` = 97 px ut (`TW`+`GRAVEL_SAFE`+26 = 48+23+26) av konstruksjon.
+Det er ikke et tall jeg valgte; det er et tall jeg kan lese av koden. Derfor er
+det også trygt å si at vannet aldri kommer innenfor grusen.
+
+**`dGran` er ny fordi en gran ikke er et løvtre.** `dTree` tegner en rund krone;
+en kystskog som bare består av runde kroner ser ut som alle de andre banene.
+Granene er trekanter med en mørkere innerkant, og de ligger i samme `scatter`-
+kjede som bjørkene, så vegetasjonssperrene gjelder begge.
+
+**Sjekktallet gikk 218 → 220.** `test_banetema.js` vokste med to sjekker (14:
+temaet tegner og har `lagPal`; 13: de nye landskapstonene mot den verste
+bakketonen). Et LAVERE tall ville vært feilen; et høyere er det som skal skje.
+
+**Avvik verdt å vite i steg C:**
+
+1. **Ingen mettet rød farge kan passere 3:1-porten, og det er regnbart, ikke en
+   smakssak.** Falurødt `#c0392b` — den åpenbare naustfargen — måler **2,18:1**
+   mot FJORDs verste bakketone. Kravet er at tonen har relativ luminans
+   **L ≥ 0,2158**, og ren rød (`#ff0000`) har L = 0,2126. Hele klassen er altså
+   utelukket før man begynner å lete. Valget ble `naust:'#dd5f45'`
+   (L = 0,2399, **3,27:1**) — rød nok til å lese som naust, lys nok til å passere.
+
+2. **Et mørkt naustTAK ville vært usynlig, så det mørke ble en åpning i stedet.**
+   Den mørke tonen måler **1,07:1** mot bakken — nøyaktig ARDENNE-fella fra
+   runde 4. Omdesignet: det røde ER hele den malte veggen, og den mørke tonen er
+   BÅTÅPNINGEN i sjøgavlen (`naustDor`, **3,51:1** mot veggen gjennom
+   `lagMot:{naustDor:'naust'}`). Det løser to ting samtidig — fargekravet, og
+   bestillingens «gavlen mot sjøen», som nå faktisk er synlig som noe.
+
+3. **Skyggen under brua er lesbarhet, ikke pynt.** Dekket mot vannet måler bare
+   **1,29:1**; uten skyggen svever brua. `rgba(0,0,0,.38)` over `#5a92a8` gir
+   `#385b68`, som måler **2,13:1 mot vannet** og **2,75:1 mot dekket** — båndet
+   er altså det som skiller brua fra fjorden, og det er derfor det tegnes FØRST
+   og bredest (`TW+74`).
+
+4. **Rekkverket fikk armco-trikset.** Hvitt `#e7ecf0` mot dekket er **2,24:1**,
+   altså for svakt. En 4 px `rgba(0,0,0,.45)` understrek under den 1,8 px hvite
+   streken gir **6,09:1** mot understrek-komposittet `#55575b`. Samme grep som
+   banekantene bruker, og av samme grunn: en tynn strek trenger sin egen
+   bakgrunn, ikke en lysere farge.
+
+5. **Brua kunne ikke tegnes med `plasser`.** `plasser` gir ÉN tangent, og
+   bruspennet er ~830 px på en bane som svinger under hele spennet. Derfor to
+   lokale hjelpere, `baand()` og `kant()`, som følger `PATH` punkt for punkt.
+   Dekket går 53 → 78 px ut, som dekker all synlig grus (grusens halvbredde er
+   71, asfaltranden 53). Prisen er målt: de ytre 3 px av kerben skjules på de
+   **13,6 %** av bruspennet som i det hele tatt har kerb (største
+   `abs(smoothCurv)` der er 0,064). Det er akseptert bevisst.
+
+6. **Sundet manglet vann på den ytre sida fra 0,32 til 0,37.** Fjordbåndet fra
+   steg B rekker bare til 0,32, mens brua går til 0,37. Rettet med ETT EKSTRA
+   `belte`-kall over det delte `bru`-intervallet — et eget kall, ikke en
+   utvidelse av steg B-båndet, nettopp fordi det båndet er målt og
+   skjermbildeverifisert og skal forbli bit-identisk.
+
+7. **`bru` måtte inn i `makeTheme()`-hvitelista.** `makeTheme` er en hviteliste,
+   og en nøkkel som ikke står der forsvinner stille (`mow`, `treeHi`, `cityPal`
+   har alle gått i den fella før). `bru` står ÉTT sted og leses fra to —
+   `groundLayer` legger vannet under, `landmark` tegner dekket over.
+
+8. **Margin-sjekken fantes ikke som verktøy, så den ble bygget.** Bestillingen
+   ber om «margin-sjekken for landemerket (minste margin ikke under ~128 px som
+   DISCESA)». Steg B2 gjorde den for hånd som `pad − (avstandUt + hoyde)`, altså
+   rekkevidden langs NORMALEN — en måling som ikke kan se utstrekningen LANGS
+   banen, og det er nesten alltid den som er minst. Nytt
+   `chrome_harness.py margin` pakker inn `CanvasRenderingContext2D` og regner
+   hvert tegnet punkt om med kontekstens egen `getTransform()`, mens og bare
+   mens `theme.landmark` kjører, og måler mot alle fire lerretskantene. Med den
+   måler DISCESA **61 px**, ikke 128. **Tallene fra de to metodene skal ikke
+   sammenlignes.** Gulvet er derfor rekalibrert til **55 px** (ALPEN, det
+   laveste av de tretten allerede godkjente). FJORD måler **116 px**. Punktet om
+   å rydde bort 128-tallet står i `SENERE.md`.
+
+9. **Fire mutasjoner, tre bet, én ble diagnostisert (lærdom 10).**
+   Fjernet `lagMot` → 220/221, «naustDor mot bakken (1,07:1)». Tilbake til
+   falurødt → 220/221, «naust mot bakken (2,18:1)». Bruskyggen utvidet til
+   `TW+174` → FJORDs margin 116 → **18 px**, flagget under gulvet. Den fjerde —
+   naustankeret flyttet til `CLEAR+150` — rørte IKKE margintallet, og det er
+   ikke et testhull: `plasser` har sitt eget tak (`tak = 232−50−14 = 168`) som
+   klemmer avstanden ned igjen. Mutasjonen var inert fordi den eksisterende
+   beskyttelsen virket.
+
+10. **Nattkontrasten komprimeres, og det er lysene som er svaret.** Under
+    nattoverlegget måler tak/vegg 1,77:1, rekkverk/dekke 1,76:1 og
+    dekke/skygge 1,75:1. Det er på linje med de tretten andre landemerkene —
+    nattgulvet på 2,5:1 fra C2 gjelder bykvartalenes `cityPal`, ikke
+    landemerker. FJORD har nå **9 nattlys**: 6 brulykter (3 per side) og 3
+    kailykter mellom naustene. Variasjonen i naustenes dybde kommer fra
+    `s.nAt(x,y)` og ikke `s.rnd()`, så vegetasjonen etterpå er uendret
+    (`krnd`-lærdommen fra C3).
+
+Byggetiden gikk 22,6 → **24,3 ms** mot budsjettet på 100, og summen for alle 14
+er 206,3 ms.
+
 ### ASTEROIDER (`asteroids.html`)
 
 | Steg | Status | Commit | Innhold |

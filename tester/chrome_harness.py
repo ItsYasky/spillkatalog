@@ -14,6 +14,12 @@
 # byen» kan altså i virkeligheten være menyen (se SENERE.md).
 # `--tid` er løpsklokka i SEKUNDER, og trengs fordi update() nulles i shot:
 # uten den står alt som beveger seg i samme stilling i hvert eneste bilde.
+#   python3 chrome_harness.py margin [--html fil] [--out fil.txt]
+# `margin` måler hvor nær lerretskanten hvert landemerke faktisk tegner. Den
+# finnes fordi `plasser()`-taket (pad − hoyde − 14) bare er et ANSLAG på
+# rekkevidden: det tar ikke med hva tegnefunksjonen gjør etter at ankeret er
+# satt. DISCESAs dueslag ble klippet av en knivrett lerretskant med et tak som
+# meldte grønt, og fram til nå er den målingen gjort for hånd per steg.
 #   python3 chrome_harness.py ark   [--ut fil.png] [--kol 5] [--tid 2.0] [--tod 0]
 # `ark` tegner alle 13 banene side om side i ÉN nettleserøkt, 1:1 med
 # spillvisningen, hver bane i SIN EGEN naturligTid (--tod tvinger én felles).
@@ -128,6 +134,87 @@ MAAL_JS = r"""
     // over `bevegelse` i buildTrackBg.
     linjer.push(t.name+'\t'+tider[1].toFixed(1)+'\t'+t.bgW+'x'+t.bgH+'\t'+t.bgScale.toFixed(3)
       +'\t'+(t.nightLights?t.nightLights.length:0)+'\t'+(t.bevegelseN||0));
+  }
+  pre.textContent=linjer.join('\n');
+})();
+"""
+
+# ── måleskript: landemerkets margin til lerretskanten ───────────────────────
+# Måler hvor nær lerretskanten landemerket FAKTISK tegner, og det er en annen
+# ting enn taket `plasser()` håndhever. Taket kjenner bare `avstandUt` og
+# `hoyde`, altså anslaget tegnefunksjonen ga på forhånd; det den så gjør med
+# ankeret etterpå (et dueslag i enden, en slipp ut i vannet, en bru 74 px ut)
+# er taket blind for. Det var nettopp slik DISCESA kom gjennom med et bygg som
+# ble klippet av kanten.
+#
+# METODEN: tegnekallene avlyttes. Geometrimetodene på
+# CanvasRenderingContext2D.prototype pakkes inn, og mens — og BARE mens —
+# `theme.landmark` kjører, regnes hvert punkt om med lerretets EGEN
+# `getTransform()` og måles mot alle fire kanter. Transformen må leses fra
+# konteksten og ikke regnes ut på nytt: landemerket tegner inne i
+# `translate`+`rotate`, noen baner har i tillegg `bgScale` < 1, og et
+# håndregnet punkt ville hatt samme feilmulighet som koden det skal dømme
+# (lærdom 11 — testen skal bruke spillets egen omregning).
+#
+# Buer måles som sitt omskrevne kvadrat, altså litt strengere enn buen er. Det
+# er med vilje: en glød eller en lykt som så vidt klarer kanten er ikke noe å
+# bygge en lås på. Strekbredden er derimot IKKE med, så en 4 px strek kan
+# ligge 2 px lenger ut enn tallet sier.
+# Gulvet settes her og ikke i rapporten, så det er ÉN verdi å flytte hvis et
+# framtidig landemerke bevisst skal ligge nærmere kanten.
+#
+# 55 px er ALPEN, det LAVESTE av de tretten landemerkene som alt er godkjent på
+# skjermbilde. Gulvet er altså kalibrert mot det som står i spillet, ikke valgt.
+#
+# MERK at tallet IKKE er de «~128 px (DISCESA)» som sto i steg B2-loggen og i
+# FJORD-bestillingen. Den målingen ble gjort for hånd som pad − (avstandUt +
+# hoyde), altså rekkevidden langs NORMALEN ut fra banen, og den kan ikke se at
+# et landemerke også har utstrekning LANGS banen: der banen ligger ute i hjørnet
+# av sitt eget omriss, er det tangentretningen som kommer først til kanten.
+# Denne målingen tar begge, og derfor er den strengere — DISCESA måler 61 px her
+# mot 128 for hånd. Tallene fra de to metodene skal ikke sammenlignes.
+MARGIN_GULV = 55
+MARGIN_JS = r"""
+(function(){
+  var pre=document.createElement('pre'); pre.id='gpout'; document.body.appendChild(pre);
+  var proto=CanvasRenderingContext2D.prototype, aktiv=null, org={};
+  var KANT=['venstre','topp','høyre','bunn'];
+  function punkt(ctx,x,y){
+    if(!aktiv) return;
+    var m=ctx.getTransform();
+    var X=m.a*x+m.c*y+m.e, Y=m.b*x+m.d*y+m.f;
+    var d=[X,Y,ctx.canvas.width-X,ctx.canvas.height-Y];
+    for(var i=0;i<4;i++) if(d[i]<aktiv.m){ aktiv.m=d[i]; aktiv.hvor=KANT[i]; }
+  }
+  function rekt(ctx,x,y,w,h){
+    punkt(ctx,x,y); punkt(ctx,x+w,y); punkt(ctx,x,y+h); punkt(ctx,x+w,y+h);
+  }
+  ['moveTo','lineTo'].forEach(function(n){ org[n]=proto[n];
+    proto[n]=function(x,y){ punkt(this,x,y); return org[n].apply(this,arguments); }; });
+  ['fillRect','strokeRect','rect'].forEach(function(n){ org[n]=proto[n];
+    proto[n]=function(x,y,w,h){ rekt(this,x,y,w,h); return org[n].apply(this,arguments); }; });
+  org.arc=proto.arc;
+  proto.arc=function(x,y,r){ rekt(this,x-r,y-r,2*r,2*r); return org.arc.apply(this,arguments); };
+  org.qc=proto.quadraticCurveTo;
+  proto.quadraticCurveTo=function(a,b,c,d){ punkt(this,a,b); punkt(this,c,d);
+    return org.qc.apply(this,arguments); };
+  org.bc=proto.bezierCurveTo;
+  proto.bezierCurveTo=function(a,b,c,d,e,f){ punkt(this,a,b); punkt(this,c,d); punkt(this,e,f);
+    return org.bc.apply(this,arguments); };
+
+  var linjer=[];
+  for(var i=0;i<TRACKS.length;i++){
+    var t=TRACKS[i];
+    if(!t.theme.landmark){ linjer.push(t.name+'\t-\t-\t'+t.bgPad); continue; }
+    var orig=t.theme.landmark, res={m:1e9,hvor:'-'};
+    t.theme.landmark=(function(f,r){ return function(s){
+      aktiv=r; try{ return f.call(this,s); } finally { aktiv=null; }
+    }; })(orig,res);
+    if(t.bg){ t.bg.width=0; t.bg.height=0; t.bg=null; }
+    buildTrackBg(t);
+    t.theme.landmark=orig;
+    if(t.bg){ t.bg.width=0; t.bg.height=0; t.bg=null; }
+    linjer.push(t.name+'\t'+res.m.toFixed(0)+'\t'+res.hvor+'\t'+t.bgPad);
   }
   pre.textContent=linjer.join('\n');
 })();
@@ -597,6 +684,32 @@ def main():
             max(rader, key=lambda r: float(r[1]))[0] + " " + max(rader, key=lambda r: float(r[1]))[1] + " ms"))
         over = [r[0] + " (" + r[1] + " ms)" for r in rader if float(r[1]) > 100]
         linjer.append("over 100 ms: " + (", ".join(over) if over else "ingen"))
+        ut = "\n".join(linjer)
+        print(ut)
+        if flagg("out"):
+            open(flagg("out"), "w", encoding="utf-8").write(ut + "\n")
+
+    elif cmd == "margin":
+        txt = dump(html, MARGIN_JS, budget=240000)
+        rader = [r.split("\t") for r in txt.strip().split("\n") if r.strip()]
+        linjer = ["BANE\tmargin_px\tkant\tbgPad"]
+        maalte = [r for r in rader if r[1] != "-"]
+        for r in sorted(maalte, key=lambda r: float(r[1])) + \
+                [r for r in rader if r[1] == "-"]:
+            linjer.append("\t".join(r))
+        linjer.append("")
+        if maalte:
+            verst = min(maalte, key=lambda r: float(r[1]))
+            linjer.append("minste margin: %s %s px (%s kant)" % (verst[0], verst[1], verst[2]))
+            # Gulvet er det laveste tallet som alt er godkjent på skjermbilde,
+            # ikke et tall valgt her. Faller noe UNDER det, er landemerket på
+            # vei mot samme knivrette kant som klippet DISCESAs dueslag — og da
+            # skal det ses på et bilde før det committes.
+            linjer.append("gulv (laveste godkjente): %d px   "
+                          "under gulvet: %s" % (
+                              MARGIN_GULV,
+                              ", ".join("%s (%s px)" % (r[0], r[1]) for r in maalte
+                                        if float(r[1]) < MARGIN_GULV) or "ingen"))
         ut = "\n".join(linjer)
         print(ut)
         if flagg("out"):

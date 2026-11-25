@@ -239,6 +239,21 @@ Destillat av feil som har gjentatt seg. Full historikk i `DAGBOK.md`.
 
 > Avvik, målinger og begrunnelser for dette avsnittet: se `DAGBOK.md`.
 
+### GRAND PRIX — FJORD, den fjortende banen (`vintage_f1.html`)
+
+Oppdraget står i sin helhet i [`prompter/grand-prix-baner-fjord.md`](prompter/grand-prix-baner-fjord.md).
+Fem steg: A geometri + minimalt tema, B landskapet, C landemerket/brua/nattlys,
+D tunnelen (D1 visuelt, D2 harde vegger er valgfritt og må avklares først),
+E sluttest.
+
+| Steg | Status | Commit | Innhold | Test |
+|---|---|---|---|---|
+| A | ferdig | `69cbc34` | FJORD i `TRACKS` + minimalt `THEMES`-tema, geometrilåsen utvidet til 14 | `test_banegeometri.js` (14/14), `test_banetema.js` (218/218), `test_ai_sim.js`, `chrome_harness.py maal` |
+| B | ferdig | `b42bd03` | `groundLayer` for `terrain:'fjord'`: fjorden langs kaia, sundet, fjellside med snø, kystskog av gran (ny `dGran`) og bjørk | `test_banetema.js` (220/220), `test_banegeometri.js` uendret på 14, `chrome_harness.py maal` (FJORD 22,6 ms), 1:1-skjermbilder på SOLNEDGANG |
+| C | ferdig | — | `landmark` for FJORD: naustrekka (7 små røde naust med mørk båtåpning i gavlen, slipp og kailykter, lagt med `plasser(...,hoyde=50)`), brua over sundet (dekke, rekkverk med armco-understrek, stolper, landkar og skygge på vannet) og nattlys i verdenskoordinater. `bru`-intervallet inn i `makeTheme`-hvitelista, og ett nytt `belte`-kall så sundet har vann på BEGGE sider hele brua | `test_banetema.js` (221/221), `test_banegeometri.js` uendret på 14, `chrome_harness.py maal` (FJORD 24,3 ms, 9 nattlys), ny `chrome_harness.py margin` (FJORD 116 px, gulv 55), skjermbilder på SOLNEDGANG og NATT |
+
+> Avvik, målinger og begrunnelser for dette avsnittet: se `DAGBOK.md`.
+
 ### ASTEROIDER (`asteroids.html`)
 
 | Steg | Status | Commit | Innhold |

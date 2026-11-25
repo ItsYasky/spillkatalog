@@ -67,6 +67,10 @@ høyst én linje under som sier hvor i koden det gjelder.
   `const spc=lv.spc||lv.hel` (linje 5434) fantes fordi SKINS manglet `spc`. Nå er lagenes lakker de eneste som finnes, og `test_lag.js` krever at alle fem fargene står skrevet ut på hver av dem — `lv.spc` kan altså ikke være tom lenger. Fallbacken skjuler i praksis en glemt `spc` for sprite-tegningen mens testen fanger den; rydd den bort når noen likevel er inne i `drawCarStatic`.
 - [GRAND PRIX] `scene` kan ikke tegne en flate UTEN å sperre for vegetasjon – liten – 2026-11-19
   `dFlate` legger alltid blobbene i `sperrer`, så alt et bakkelag maler blir samtidig forbudt område for trær. Det stemmer for vann, men ikke for bakke man kan gro på: en skogkledd fjellside er umulig å tegne. FJORD løser det ved å legge berget BAK en treløs stripe, som er riktig der (tregrense), men en `flate(blobs,pal,{sperr:false})` ville åpnet for skog på en åsside. Tas når en bane faktisk trenger det, ikke før.
+- [GRAND PRIX] «~128 px»-marginen fra steg B2 er målt med en svakere metode enn `margin` – liten – 2026-11-25
+  Håndmålingen var `pad − (avstandUt + hoyde)`, altså hvor langt landemerket rekker langs NORMALEN. Den kan ikke se utstrekningen LANGS banen, og det er nesten alltid den som er minst. Det nye `chrome_harness.py margin` fanger alle fire lerretskantene og gir DISCESA 61 px, ikke 128. Tallene fra de to metodene skal ikke sammenlignes. Rydd bort 128-tallet i `DAGBOK.md` og i bestillingsfila når FJORD er ferdig, så det ikke blir sitert videre som et gulv.
+- [GRAND PRIX] `test_spiller_sving.js` skriver ingen bestått/strøket-linje – liten – 2026-11-25
+  Den er en RAPPORT, ikke en test, men ligger i `tester/` med samme navnemønster som de andre. En løkke over `tester/test_*.js` som griper etter oppsummeringslinja får derfor null treff på den og ser ut som en stille feil. Enten et eget navneprefiks (`rapport_`), eller en avsluttende linje som sier at den er en rapport.
 
 ## Arkaden (felles)
 
