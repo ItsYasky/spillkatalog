@@ -5002,6 +5002,63 @@ function buildCars(){
 // som bare vises i ett bilde ville vært et uleselig glimt ved hver løpsstart.
 // Skulle en svakere maskin bruke lenger tid, fanges det tapte tidshoppet
 // allerede av >250ms-nullstillingen i loop(), så spillet ikke byks framover.
+// ── Startlysene ─────────────────────────────────────────────────────────────
+// Fem røde lamper tennes én og én med ett sekunds mellomrom, og når alle fem
+// lyser, går det en TILFELDIG pause før alle slukkes samtidig — og i det
+// øyeblikket går løpet. Pausen er hele poenget: med fast tempo kunne man telle
+// seg til starten, med en ukjent pause må man REAGERE på at lysene går.
+//
+// Tellingen går OPP fra 0 (den gamle 3-2-1 talte ned), fordi lampenummeret
+// da er en ren divisjon og pausen bare et tillegg på slutten.
+const START_LYS_N=5;
+const START_LYS_STEG=60;          // ett sekund mellom hver lampe, 60 Hz fast steg
+const START_PAUSE_MIN=12;         // 0,2 s
+const START_PAUSE_MAX=180;        // 3,0 s
+// Fargene er MÅLT, og kravet er ≥3:1 mellom tent, slukket og det lampene står
+// på. En mørk ramme rett bak lampene går ikke: ren rød når høyst ~0,21 i
+// luminans, så en slukket lampe som klarer 3:1 mot en mørk ramme blir for lys
+// til at den røde klarer 3:1 mot DEN. Derfor står hver lampe i en lys ring,
+// og ringen er «det de står på»: tent 3,37:1 mot ringen, slukket 14,57:1 mot
+// ringen, tent mot slukket 4,32:1. Den mørke rammen rundt ringene er bare
+// gantryet og bærer ingen kontrast alene.
+const START_LYS={ tent:'#ef2b2b', slukket:'#14171c', ring:'#e2e8f0', ramme:'#0b0d12' };
+// EGEN generator, ikke Math.random(). AI-simuleringen sår Math.random med et
+// fast frø og forventer bit-identiske løp; ett ekstra trekk derfra i
+// startRace() ville forskjøvet hver eneste AI-beslutning etterpå. Pausen skal
+// være uforutsigbar for spilleren, så frøet tas fra klokka.
+const lysRng=mulberry32((Date.now()^0x5bd1e995)>>>0);
+let lysPause=START_PAUSE_MIN;     // steg fra femte lampe til lysene går
+function trekkLysPause(){
+  return START_PAUSE_MIN+Math.floor(lysRng()*(START_PAUSE_MAX-START_PAUSE_MIN+1));
+}
+// Hvor mange lamper som lyser nå. 0 i det første sekundet, så gantryet sees
+// mørkt før den første tennes — slik en ekte start ser ut.
+function startLysTent(){ return Math.min(START_LYS_N, Math.floor(cntTimer/START_LYS_STEG)); }
+// Øverst midt på banevisningen, rett under HUD-stripa: 196 px bred, så den
+// slutter på x=358 og aldri rører ledertavla (x>395). Ingen tekst — det er
+// lampene som er beskjeden.
+function drawStartLys(tent,alfa){
+  const DX=36, R=11, bw=START_LYS_N*DX+16, bh=38;
+  const x0=W/2-bw/2, y0=HY+12, cy=y0+bh/2;
+  ctx.save();
+  ctx.globalAlpha=alfa;
+  ctx.fillStyle=START_LYS.ramme; ctx.fillRect(x0,y0,bw,bh);
+  for(let k=0;k<START_LYS_N;k++){
+    const cx=x0+8+DX/2+k*DX, paa=k<tent;
+    ctx.fillStyle=START_LYS.ring;
+    ctx.beginPath(); ctx.arc(cx,cy,R+3,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=paa?START_LYS.tent:START_LYS.slukket;
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.fill();
+    if(paa){
+      // Et lite blankt punkt i lampa, så en tent lampe leses som LYS og ikke
+      // som en rød prikk. Hvitt med lav alfa, bærer ingen kontrast.
+      ctx.fillStyle='rgba(255,255,255,.45)';
+      ctx.beginPath(); ctx.arc(cx-3.5,cy-3.5,3,0,Math.PI*2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 function startRace(){
   TR=TRACKS[trackSel];
   todIdx=resolveTodIdx(TR);
@@ -5009,7 +5066,7 @@ function startRace(){
   buildCars(); buildCarSprites();
   particles=[]; texts=[]; confetti=[]; toasts=[]; shake=0; winTimer=0; raceTime=0;
   bestSector=[Infinity,Infinity,Infinity]; bestLap=Infinity; finalResults=null;
-  state='countdown'; cntTimer=180;
+  state='countdown'; cntTimer=0; lysPause=trekkLysPause();
 }
 
 function startPractice(){
@@ -5453,8 +5510,11 @@ function update(){
   if(shake>0){shake*=.85; if(shake<.08)shake=0;}
   if(state==='win'){ winTimer++; confetti=confetti.filter(f=>{f.x+=f.vx;f.y+=f.vy;f.rot+=f.vr;f.vy+=.02;return f.y<H+20;}); }
 
+  // Står bak `if(paused) return;` over, så pausemenyen fryser lampene og
+  // pausen sammen med alt annet.
   if(state==='countdown'){
-    cntTimer--; if(cntTimer<=0) state='playing';
+    cntTimer++;
+    if(cntTimer>=START_LYS_N*START_LYS_STEG+lysPause) state='playing';
     return;
   }
   if(state!=='playing' && state!=='practice') return;
@@ -7424,15 +7484,11 @@ function draw(){
   });
   ctx.globalAlpha=1;
 
-  // countdown overlay
-  if(state==='countdown'){
-    const sec=Math.ceil(cntTimer/60);
-    const a=((cntTimer%60)/60);
-    ctx.fillStyle=`rgba(5,7,10,${a*.5})`; ctx.fillRect(0,0,W,H);
-    ctx.textAlign='center'; ctx.textBaseline='middle';
-    if(sec>0){ ctx.fillStyle=`rgba(255,255,255,${a})`; ctx.font=`bold ${80+a*20}px Courier New`; ctx.fillText(sec,W/2,H/2); }
-    else { ctx.fillStyle='#4ade80'; ctx.font='bold 56px Courier New'; ctx.fillText('LIGHTS OUT!',W/2,H/2); }
-  }
+  // Startlysene. Etter at de har gått, henger gantryet igjen MØRKT og toner
+  // ut over 0,75 s: uten det forsvant lampene i samme bilde som de slukket,
+  // og «lysene gikk» og «gantryet ble borte» var ikke til å skille.
+  if(state==='countdown') drawStartLys(startLysTent(),1);
+  else if(state==='playing' && raceTime<45) drawStartLys(0,1-raceTime/45);
 
   // ── spøkelsespanel (øving) ──
   // Plassen ledertavla har i løp står tom i øving, og Δ-tiden hører hjemme

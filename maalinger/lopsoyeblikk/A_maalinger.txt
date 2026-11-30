@@ -1,0 +1,20 @@
+Pakke 1 steg A — startlysene. Målt 2026-11-30.
+
+── Kostnad per bilde (Chrome headless, MONTE SPIRA, state=countdown, 5 tent) ──
+drawStartLys(5 tent) alene        0,0226 ms   (snitt over 5000 kall)
+drawStartLys(0 tent, uttoning)    0,0129 ms   (de 0,75 s etter starten)
+draw() med gantry, median         0,1400 ms   (15 runder à 40 bilder, vekselvis)
+draw() uten gantry, median        0,1400 ms   — forskjellen er under timerens oppløsning
+Budsjett 0,3 ms: brukt 0,023 ms, altså under en tidel.
+
+── Kontrast (spillets contrastRatio) ──
+tent    #ef2b2b mot slukket #14171c   4,32:1
+tent    #ef2b2b mot ring    #e2e8f0   3,37:1
+slukket #14171c mot ring    #e2e8f0  14,57:1
+Ingen tekst i dette steget.
+
+── AI-simuleringen ──
+maalinger/ai_baseline_fjord_E.json mot maalinger/ai_baseline_lopsoyeblikk_A.json:
+56 konfigurasjoner, 0 med noe felt endret. Simen hopper over nedtellingen
+(state='playing' rett etter startRace), og pausen trekkes fra en egen
+generator, så Math.random-strømmen er urørt.

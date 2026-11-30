@@ -2482,6 +2482,41 @@ Byggetiden er **24,1 ms** for FJORD (26,1 i D1 — GC-støy, lærdom 7), sum
    midtlinja i den bakte bakgrunnen**, ikke en rest av racinglinja — den lå
    under den blå streken hele tida.
 
+### GRAND PRIX — pakke 1: løpsøyeblikkene (`vintage_f1.html`)
+
+| Steg | Status | Commit | Innhold | Test |
+|---|---|---|---|---|
+| A | ferdig | (neste commit) | Ekte startlys med tilfeldig pause | `test_lopsoyeblikk.js` (37/37), AI-sim bit-identisk |
+
+**Avvik verdt å vite i steg A:**
+
+1. **Lampene står i en LYS ring, ikke rett på et mørkt gantry.** Kravet var
+   ≥3:1 mellom tent, slukket og det de står på. Det går ikke mot en mørk
+   flate: ren rød når høyst ~0,21 i luminans, så en slukket lampe lys nok til
+   3:1 mot en mørk ramme blir for lys til at den RØDE klarer 3:1 mot den.
+   Med ringen `#e2e8f0` som bakgrunn: tent 3,37:1, slukket 14,57:1, tent mot
+   slukket 4,32:1. Det mørke gantryet rundt ringene er bare form.
+2. **Pausen trekkes fra en egen generator.** AI-simen sår `Math.random` med
+   et fast frø; ett ekstra trekk i `startRace()` ville forskjøvet hver
+   AI-beslutning. Simen hopper dessuten over nedtellingen. Bevist begge veier:
+   en test som teller `Math.random`-kall under trekningen (0), og full sim
+   56/56 uten ett endret felt.
+3. **Første lampe tennes etter ETT sekund, ikke straks.** Bestillingen sa
+   «ett sekund mellom hver»; et sekund med mørkt gantry først er slik en ekte
+   start ser ut, og gjør at den første lampa leses som en hendelse. Hele
+   sekvensen er dermed 5,0 s + pausen, mot 3,0 s før.
+4. **Gantryet henger igjen mørkt i 0,75 s etter starten.** Uten det forsvant
+   lampene i samme bilde som de slukket, og «lysene gikk» var ikke til å
+   skille fra «gantryet ble borte».
+5. **Ingen tekst.** «LIGHTS OUT!» og det mørke skjermvasket er fjernet — det er
+   lampene som er beskjeden, og tekstkravet gjelder da ikke i dette steget.
+6. **Mutasjonene:** `Math.random` i trekningen, 45 steg mellom lampene, og en
+   maks-pause på 240 — alle tre fanget (1, 7 og 4 feilende sjekker).
+7. **Kostnaden er målt direkte på `drawStartLys`** (0,023 ms), ikke med
+   `fps --t`: `fps` måler i `state='playing'`, der gantryet ikke tegnes. En
+   vekselvis måling av hele `draw()` med og uten gantry ga ingen forskjell
+   over timerens oppløsning.
+
 ### ASTEROIDER (`asteroids.html`)
 
 | Steg | Status | Commit | Innhold |

@@ -85,6 +85,9 @@ høyst én linje under som sier hvor i koden det gjelder.
 
 - [GRAND PRIX] `chrome_harness.py signatur` skriver bare rutenettene; avstanden mellom banene regnes ad hoc og formelen står bare i prosa i DAGBOK («RMS over rutene»). FJORD steg E regnet per fargekanal i stedet for per rute og fikk alle tall √3 for små (VULCANO/DISCESA 14,37 mot 24,94) — en `--avstand`-utskrift i harnessen ville gjort enheten fast – liten – 2026-11-30
 
+- [GRAND PRIX] Tyvstart-straff: med ekte startlys (pakke 1 steg A) kan spilleren holde gassen mens lampene lyser, men bilen står fast til `state='playing'` uansett, så det finnes ingen tyvstart å straffe. En regel (f.eks. gass i det lysene går = straffetid, eller registrert reaksjonstid i resultatet) er en regelendring og ikke presentasjon – middels – 2026-11-30
+  `update()`: `if(state==='countdown'){…return;}` — tastene leses ikke før starten.
+
 ## Arkaden (felles)
 
 - [ARKADE] Del 1: felles `arkade.js` med løkke, taster, pause, lagring og farger, tatt i bruk i de andre spillene – stor – 2026-10-30
