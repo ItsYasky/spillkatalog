@@ -2082,7 +2082,7 @@ E sluttest.
 | A | ferdig | `69cbc34` | FJORD i `TRACKS` + minimalt `THEMES`-tema, geometrilåsen utvidet til 14 | `test_banegeometri.js` (14/14), `test_banetema.js` (218/218), `test_ai_sim.js`, `chrome_harness.py maal` |
 | B | ferdig | `b42bd03` | `groundLayer` for `terrain:'fjord'` | `test_banetema.js` (220/220), `test_banegeometri.js` uendret på 14, `chrome_harness.py maal` (FJORD 22,6 ms) |
 | C | ferdig | `7f975d9` | Naustrekka, brua og nattlysene | `test_banetema.js` (221/221), `test_banegeometri.js` uendret, `chrome_harness.py maal` + ny `margin` |
-| D1 | ferdig | `—` | Tunnelen visuelt — fjellvegg, mørkere dekke, lamper, skjermdemping | `test_banetema.js` (224/224), `test_banegeometri.js` uendret, `chrome_harness.py maal` + `margin`, `maalinger/tunnel_D1.txt` |
+| D1 | ferdig | `2f6415b` | Tunnelen visuelt — fjellvegg, mørkere dekke, lamper, skjermdemping | `test_banetema.js` (224/224), `test_banegeometri.js` uendret, `chrome_harness.py maal` + `margin`, `maalinger/tunnel_D1.txt` |
 
 **Avvik verdt å vite i steg A:**
 
