@@ -120,6 +120,7 @@ function testStandard(game){
   check('standard: TID er AUTO', S.tid === 'AUTO', 'tid=' + S.tid);
   check('standard: LAG er TILFELDIG', S.lag === 'TILFELDIG', 'lag=' + S.lag);
   check('standard: spøkelse er på', S.spokelse === true, 'spokelse=' + S.spokelse);
+  check('standard: RACINGLINJE er AV', S.racinglinje === 'AV', 'racinglinje=' + S.racinglinje);
   check('MIDDELS finnes i begge vanskelighetstabellene på samme indeks',
     game.DIFFICULTIES_CASUAL[1].name === 'MIDDELS' && game.DIFFICULTIES_REALISTIC[1].name === 'MIDDELS',
     'casual[1]=' + game.DIFFICULTIES_CASUAL[1].name + ' realistisk[1]=' + game.DIFFICULTIES_REALISTIC[1].name);
@@ -231,6 +232,7 @@ function testRundtur(html){
   a.SETTINGS.tid = 'NATT';
   a.SETTINGS.lag = a.TEAMS[5].name;
   a.SETTINGS.spokelse = false;
+  a.SETTINGS.racinglinje = 'ØVING';
   a.lagreInnstillinger();
 
   check('lagring skrev noe til nøkkelen', typeof storage.mem[a.SETTINGS_KEY] === 'string');
@@ -244,6 +246,7 @@ function testRundtur(html){
   check('rundtur: tid', S.tid === 'NATT');
   check('rundtur: lag', S.lag === a.TEAMS[5].name);
   check('rundtur: spokelse', S.spokelse === false);
+  check('rundtur: racinglinje', S.racinglinje === 'ØVING', 'racinglinje=' + S.racinglinje);
   check('rundtur: ingen skinIdx i det som lagres', storage.mem[a.SETTINGS_KEY].indexOf('skinIdx') < 0,
     storage.mem[a.SETTINGS_KEY]);
 
@@ -281,6 +284,7 @@ function testOdelagt(html){
   check('delvis ugyldig: gyldig felt (realistisk) brukes', g.SETTINGS.realistisk === true);
   check('delvis ugyldig: gyldig felt (aiNavn) brukes', g.SETTINGS.aiNavn === 'ULTRA');
   check('delvis ugyldig: gyldig felt (spokelse) brukes', g.SETTINGS.spokelse === false);
+  check('delvis ugyldig: lagring UTEN racinglinje gir standarden AV', g.SETTINGS.racinglinje === 'AV', 'fikk ' + g.SETTINGS.racinglinje);
   check('delvis ugyldig: ugyldig lapsIdx faller tilbake', g.SETTINGS.lapsIdx === 1, 'fikk ' + g.SETTINGS.lapsIdx);
   check('delvis ugyldig: ugyldig tid faller tilbake', g.SETTINGS.tid === 'AUTO', 'fikk ' + g.SETTINGS.tid);
   check('delvis ugyldig: ugyldig lag faller tilbake', g.SETTINGS.lag === 'TILFELDIG', 'fikk ' + g.SETTINGS.lag);
@@ -288,6 +292,24 @@ function testOdelagt(html){
   // fjernet HAR det feltet. Den skal ignoreres i stillhet — verken krasje,
   // havne i SETTINGS eller dra de gyldige feltene over seg med ned.
   check('delvis ugyldig: lagret skinIdx ignoreres', g.SETTINGS.skinIdx === undefined, 'fikk ' + g.SETTINGS.skinIdx);
+
+  // RACINGLINJE er lagt til UTEN å heve SETTINGS_VER. En gammel v:1-lagring
+  // skal beholde alt den har og bare få AV på det nye feltet — og en ugyldig
+  // verdi skal falle tilbake for seg uten å dra de andre feltene med.
+  storage = makeStorage();
+  storage.mem['gp_innstillinger'] = JSON.stringify({ v: 1, aiNavn: 'ULTRA', racinglinje: 'KANSKJE' });
+  g = loadGame(html, storage).game;
+  g.lastInnstillinger();
+  check('ugyldig racinglinje faller tilbake til AV', g.SETTINGS.racinglinje === 'AV', 'fikk ' + g.SETTINGS.racinglinje);
+  check('ugyldig racinglinje drar ikke aiNavn med seg', g.SETTINGS.aiNavn === 'ULTRA', 'fikk ' + g.SETTINGS.aiNavn);
+  ['AV','ØVING','ALLTID'].forEach(function(v){
+    storage = makeStorage();
+    storage.mem['gp_innstillinger'] = JSON.stringify({ v: 1, racinglinje: v });
+    g = loadGame(html, storage).game;
+    g.lastInnstillinger();
+    check('gyldig racinglinje leses: ' + v, g.SETTINGS.racinglinje === v, 'fikk ' + g.SETTINGS.racinglinje);
+  });
+  check('SETTINGS_VER er fortsatt 1', g.SETTINGS_VER === 1, 'fikk ' + g.SETTINGS_VER);
 
   // Tomt (ingenting lagret før) skal også gi stille standardverdier.
   storage = makeStorage();

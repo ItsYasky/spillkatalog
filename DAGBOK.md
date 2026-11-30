@@ -2461,6 +2461,27 @@ Byggetiden er **24,1 ms** for FJORD (26,1 i D1 — GC-støy, lærdom 7), sum
    resten av banen (unntatt bruas egen strekning) så vannet fortsatt holder
    CLEAR der banen kommer tilbake. Godt under 100.
 
+### GRAND PRIX — RACINGLINJE av/på (`vintage_f1.html`)
+
+| Status | Commit | Innhold | Test |
+|---|---|---|---|
+| ferdig | (neste commit) | RACINGLINJE AV / ØVING / ALLTID i INNSTILLINGER, standard AV | `test_innstillinger.js`, `test_hovedmeny.js`, `test_meny_kontrast.js`, `test_banegeometri.js` |
+
+**Avvik verdt å vite:**
+
+1. **ØVING betyr `state==='practice'` bokstavelig**, som bestilt. Nedtellingen
+   før en øvingsøkt (om den finnes) viser altså ikke linja.
+2. **Verdifargene er gjenbrukt og ikke nye**: ALLTID i linjas egen blå
+   `#38bdf8` (9,30:1), ØVING i DISTANSE-gult `#facc15` (13,01:1), AV i den
+   dempede `#94a3b8` (7,77:1) — alle tre var alt målt mot `#07090d`.
+3. **Utover bestillingen:** en ←→-test på selve raden (AV → ØVING → ALLTID →
+   AV, og ← tilbake), fordi ↓-runden bare beviser at raden FINNES, ikke at
+   den endrer noe. Og et ekstra skjermbilde med ALLTID, så det er bevist at
+   bryteren virker begge veier og ikke bare at linja er borte.
+4. **Den tynne lyse streken som står igjen midt i banen med linja AV er
+   midtlinja i den bakte bakgrunnen**, ikke en rest av racinglinja — den lå
+   under den blå streken hele tida.
+
 ### ASTEROIDER (`asteroids.html`)
 
 | Steg | Status | Commit | Innhold |

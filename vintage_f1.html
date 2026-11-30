@@ -5153,7 +5153,7 @@ let ghostNextT=0;        // raceTime for neste punkt som skal tas opp
 // ── Innstillinger (lagres i localStorage) ────────────────────────────────────
 // Alt spilleren velger samles i ÉTT objekt og lagres under samme nøkkel, slik
 // at neste besøk starter nøyaktig der forrige sesjon slapp, i stedet for at
-// hvert valg (modus, AI-nivå, distanse, tid på døgnet, lag, spesiallakk, spøkelse)
+// hvert valg (modus, AI-nivå, distanse, tid på døgnet, lag, spesiallakk, spøkelse, racinglinje)
 // har sin egen usynkroniserte kilde.
 const SETTINGS_KEY='gp_innstillinger';
 const SETTINGS_VER=1;
@@ -5164,8 +5164,13 @@ const SETTINGS={
   tid:'AUTO',         // 'AUTO' | 'TILFELDIG' | et navn fra TOD
   lag:'TILFELDIG',    // 'TILFELDIG' | et lagnavn fra TEAMS
   spesiallakk:'AUTO', // 'AUTO' = lagene bruker spesiallakk, 'AV' = alltid vanlig
-  spokelse:true       // spøkelse på/av i øving
+  spokelse:true,      // spøkelse på/av i øving
+  // Den blå stiplede hjelpelinja. Standard AV: den er en fasit som ligger
+  // oppå banen hele løpet, og den som vil ha den, slår den på selv. Bare
+  // TEGNINGEN styres herfra — TR.raceLine er AI-ens linje og brukes uansett.
+  racinglinje:'AV'    // 'AV' | 'ØVING' | 'ALLTID'
 };
+const RACINGLINJE_VALG=['AV','ØVING','ALLTID'];
 
 // Lagres på hvert enkelt valg, ikke bare ved avslutning — spilleren kan lukke
 // fanen når som helst, og et valg som bare lå i minnet til neste lagring ville
@@ -5199,6 +5204,10 @@ function lastInnstillinger(){
   // AI-nivå, lag og resten sammen med det ene feltet som ikke finnes mer.
   if(typeof d.spesiallakk==='string' && (d.spesiallakk==='AUTO'||d.spesiallakk==='AV')) SETTINGS.spesiallakk=d.spesiallakk;
   if(typeof d.spokelse==='boolean') SETTINGS.spokelse=d.spokelse;
+  // Nytt felt uten versjonsheving, av samme grunn som over: en lagring fra
+  // før raden fantes har bare ikke feltet, og da står standarden AV — mens
+  // alt det andre spilleren har valgt blir med.
+  if(typeof d.racinglinje==='string' && RACINGLINJE_VALG.includes(d.racinglinje)) SETTINGS.racinglinje=d.racinglinje;
 }
 
 // DIFFICULTIES_CASUAL og DIFFICULTIES_REALISTIC har samme navn i samme
@@ -6736,7 +6745,11 @@ function drawTrackScene(){
     }
   });
 
-  // animated racing line overlay
+  // animated racing line overlay — bare TEGNINGEN er valgfri (INNSTILLINGER →
+  // RACINGLINJE). Sektormarkørene er noe annet og tegnes uansett.
+  const visLinje=SETTINGS.racinglinje==='ALLTID'
+    || (SETTINGS.racinglinje==='ØVING' && state==='practice');
+  if(visLinje){
   ctx.save();
   ctx.strokeStyle='rgba(56,189,248,.8)'; ctx.lineWidth=2.2;
   ctx.setLineDash([8,10]); ctx.lineDashOffset=-raceTime*.6;
@@ -6746,6 +6759,7 @@ function drawTrackScene(){
   for(let i=1;i<rl.length;i++) ctx.lineTo(rl[i][0],rl[i][1]);
   ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
   ctx.restore();
+  }
 
   // particles
   particles.forEach(p=>{
@@ -7078,12 +7092,14 @@ function draw(){
 
     // Faste y-posisjoner per rad (ikke stablet dynamisk), slik at en
     // forklaringslinje som vises eller skjules aldri flytter radene under den.
-    const ROW_LABELS=['MODUS','AI-NIVÅ','DISTANSE','TID PÅ DØGNET','DITT LAG','SPESIALLAKK','SPØKELSE (ØVING)'];
+    const ROW_LABELS=['MODUS','AI-NIVÅ','DISTANSE','TID PÅ DØGNET','DITT LAG','SPESIALLAKK','SPØKELSE (ØVING)','RACINGLINJE'];
     // Jevne 54 px etter at SKIN-raden gikk ut, i stedet for den gamle 46/56-
     // vekslingen: det holder blokken like høy som før med én rad mindre, og gir
     // både forklaringslinjene (y+18) og bilen på DITT LAG (±20 px) mer luft enn
     // de trange 46-ene hadde.
-    const ROW_Y=[104,158,214,270,326,382,438];
+    // RACINGLINJE fortsetter de samme 54 px til 492; med forklaringslinja på
+    // 510 er det fortsatt 140 px luft ned til «ESC tilbake» på 650.
+    const ROW_Y=[104,158,214,270,326,382,438,492];
     const SUB_DY=18;
     const LX=60, RX=W-60;
 
@@ -7171,6 +7187,21 @@ function draw(){
       ctx.textAlign='right'; ctx.font='bold 12px Courier New';
       ctx.fillStyle=ghostOn?GHOST_COL:GHOST_TXT_DIM;
       ctx.fillText(ghostOn?'PÅ':'AV',RX,y);
+    });
+
+    settingsRow(7,(sel,y)=>{
+      const v=SETTINGS.racinglinje;
+      // ALLTID i linjas egen blå, ØVING i samme gule som DISTANSE, AV i den
+      // dempede grå som SPESIALLAKK AV — alle tre er alt målt mot denne
+      // bakgrunnen i test_meny_kontrast.js.
+      ctx.textAlign='right'; ctx.font='bold 12px Courier New';
+      ctx.fillStyle=v==='ALLTID'?'#38bdf8':v==='ØVING'?'#facc15':'#94a3b8';
+      ctx.fillText(v,RX,y);
+      if(sel){
+        const FORKLARING={AV:'Ingen hjelpelinje.',ØVING:'Vises bare i øving, for å lære banen.',ALLTID:'Vises i alle løp.'};
+        ctx.textAlign='center'; ctx.fillStyle='#94a3b8'; ctx.font='9px Courier New';
+        ctx.fillText(FORKLARING[v]||'',W/2,y+SUB_DY);
+      }
     });
 
     ctx.textAlign='center';
@@ -7755,8 +7786,8 @@ document.addEventListener('keydown',e=>{
   // ikke rett ut til katalogen. Ingen bokstavtaster her.
   if(state==='settings'){
     if(e.key==='Escape'){ state=settingsReturnTo; return; }
-    if(e.key==='ArrowUp') settingsSel=(settingsSel+6)%7;
-    if(e.key==='ArrowDown') settingsSel=(settingsSel+1)%7;
+    if(e.key==='ArrowUp') settingsSel=(settingsSel+7)%8;
+    if(e.key==='ArrowDown') settingsSel=(settingsSel+1)%8;
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
       const dir=e.key==='ArrowRight'?1:-1;
       if(settingsSel===0){
@@ -7787,6 +7818,9 @@ document.addEventListener('keydown',e=>{
       } else if(settingsSel===6){
         ghostOn=!ghostOn;
         SETTINGS.spokelse=ghostOn;
+      } else if(settingsSel===7){
+        const i=(RACINGLINJE_VALG.indexOf(SETTINGS.racinglinje)+dir+RACINGLINJE_VALG.length)%RACINGLINJE_VALG.length;
+        SETTINGS.racinglinje=RACINGLINJE_VALG[i];
       }
       lagreInnstillinger();
     }

@@ -83,6 +83,7 @@ function loadGame(path){
     '  get TRACKS(){ return TRACKS; },\n' +
     '  get startRace(){ return startRace; }, set startRace(v){ startRace = v; },\n' +
     '  get startPractice(){ return startPractice; }, set startPractice(v){ startPractice = v; },\n' +
+    '  get SETTINGS(){ return SETTINGS; },\n' +
     '  get windowLocationHref(){ return window.location.href; }\n' +
     '};\n})');
   const game = factory(documentStub, windowStub, function(){}, { now: function(){ return 0; } }, windowStub.localStorage);
@@ -239,21 +240,33 @@ function main(argv){
     check('bokstavtaster i trackselect endrer ikke trackSel', g.trackSel === trackFør, 'før ' + trackFør + ' etter ' + g.trackSel);
     check('"p" i trackselect starter ikke øving (state uendret)', g.state === 'trackselect', 'state=' + g.state);
   }
-  // ── TEST 9b: INNSTILLINGER har syv rader, og markøren går rundt på dem ───
+  // ── TEST 9b: INNSTILLINGER har åtte rader, og markøren går rundt på dem ───
   // Porten mot en feilslått re-indeksering: da SKIN-raden gikk ut, måtte både
   // ROW_LABELS, radtegningen og ←→-grenene flyttes ned ett hakk. Peker ↑↓ på et
   // tall uten rad, treffer ← → ingenting og raden tegnes ikke — og det ser man
-  // ikke før man står i menyen. Syv er MODUS, AI-NIVÅ, DISTANSE, TID PÅ DØGNET,
-  // DITT LAG, SPESIALLAKK, SPØKELSE.
+  // ikke før man står i menyen. Åtte er MODUS, AI-NIVÅ, DISTANSE, TID PÅ DØGNET,
+  // DITT LAG, SPESIALLAKK, SPØKELSE, RACINGLINJE.
   {
     const L = loadGame(html); const g = L.game;
     g.state = 'settings'; g.settingsSel = 0;
     const sett = [];
-    for(let i=0;i<7;i++){ key(L, 'ArrowDown'); sett.push(g.settingsSel); }
-    check('↓ sju ganger i settings er en hel runde (syv rader)', sett.join(',') === '1,2,3,4,5,6,0', 'fikk ' + sett.join(','));
+    for(let i=0;i<8;i++){ key(L, 'ArrowDown'); sett.push(g.settingsSel); }
+    check('↓ åtte ganger i settings er en hel runde (åtte rader)', sett.join(',') === '1,2,3,4,5,6,7,0', 'fikk ' + sett.join(','));
     g.settingsSel = 0;
     key(L, 'ArrowUp');
-    check('↑ fra rad 0 går til siste rad (6)', g.settingsSel === 6, 'fikk ' + g.settingsSel);
+    check('↑ fra rad 0 går til siste rad (7)', g.settingsSel === 7, 'fikk ' + g.settingsSel);
+  }
+  // ── TEST 9c: ← → på RACINGLINJE går AV → ØVING → ALLTID → AV, og tilbake ──
+  {
+    const L = loadGame(html); const g = L.game;
+    g.state = 'settings'; g.settingsSel = 7;
+    check('RACINGLINJE starter på AV', g.SETTINGS.racinglinje === 'AV', 'fikk ' + g.SETTINGS.racinglinje);
+    const fram = [];
+    for(let i=0;i<3;i++){ key(L, 'ArrowRight'); fram.push(g.SETTINGS.racinglinje); }
+    check('→ tre ganger på RACINGLINJE: ØVING, ALLTID, AV', fram.join(',') === 'ØVING,ALLTID,AV', 'fikk ' + fram.join(','));
+    key(L, 'ArrowLeft');
+    check('← fra AV på RACINGLINJE går til ALLTID', g.SETTINGS.racinglinje === 'ALLTID', 'fikk ' + g.SETTINGS.racinglinje);
+    check('← → på RACINGLINJE rører ikke SPØKELSE', g.SETTINGS.spokelse === true, 'spokelse=' + g.SETTINGS.spokelse);
   }
   {
     const L = loadGame(html); const g = L.game;

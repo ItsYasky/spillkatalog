@@ -199,6 +199,10 @@ function main(argv){
   check('INNSTILLINGER','SPESIALLAKK-forklaring','#94a3b8',BG_SETTINGS,9,false);
   check('INNSTILLINGER','SPØKELSE PÅ',GAME.GHOST_COL,BG_SETTINGS,12,true);
   check('INNSTILLINGER','SPØKELSE AV',GAME.GHOST_TXT_DIM,BG_SETTINGS,12,true);
+  check('INNSTILLINGER','RACINGLINJE AV','#94a3b8',BG_SETTINGS,12,true);
+  check('INNSTILLINGER','RACINGLINJE ØVING','#facc15',BG_SETTINGS,12,true);
+  check('INNSTILLINGER','RACINGLINJE ALLTID','#38bdf8',BG_SETTINGS,12,true);
+  check('INNSTILLINGER','RACINGLINJE-forklaring','#94a3b8',BG_SETTINGS,9,false);
   check('INNSTILLINGER','bunnhjelp ("ESC tilbake")','#94a3b8',BG_SETTINGS,9,false);
 
   // ── RESULTATSKJERM (verste-fall-bakgrunn for det halvtransparente overlegget) ──
