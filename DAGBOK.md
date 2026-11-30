@@ -2084,7 +2084,7 @@ E sluttest.
 | C | ferdig | `7f975d9` | Naustrekka, brua og nattlysene | `test_banetema.js` (221/221), `test_banegeometri.js` uendret, `chrome_harness.py maal` + ny `margin` |
 | D1 | ferdig | `2f6415b` | Tunnelen visuelt — fjellvegg, mørkere dekke, lamper, skjermdemping | `test_banetema.js` (224/224), `test_banegeometri.js` uendret, `chrome_harness.py maal` + `margin`, `maalinger/tunnel_D1.txt` |
 | D2 | hoppet over | — | Yasirs beslutning: FJORD forblir fysikk-ren; i `SENERE.md` sammen med racecraft | — |
-| E | ferdig | (neste commit) | Sluttesten | alle porter, `signatur`, full AI-sim |
+| E | ferdig | `e427be5` | Sluttesten | alle porter, `signatur`, full AI-sim |
 
 **Avvik verdt å vite i steg A:**
 
