@@ -2085,7 +2085,7 @@ E sluttest.
 | D1 | ferdig | `2f6415b` | Tunnelen visuelt — fjellvegg, mørkere dekke, lamper, skjermdemping | `test_banetema.js` (224/224), `test_banegeometri.js` uendret, `chrome_harness.py maal` + `margin`, `maalinger/tunnel_D1.txt` |
 | D2 | hoppet over | — | Yasirs beslutning: FJORD forblir fysikk-ren; i `SENERE.md` sammen med racecraft | — |
 | E | ferdig | `e427be5` | Sluttesten | alle porter, `signatur`, full AI-sim |
-| Bru | ferdig | (neste commit) | Brua leste som vei på en voll: vannet går nå inn under dekket (bakkelaget, så asfalten dekker alt som stikker inn), retningsbestemt slagskygge med bilskyggens sol (0 på landkarene → 22 px over sundet), mørk kantbjelke utenfor rekkverket (`bjelke` 3,05:1 mot vannet), lyse fundamenter med omriss hvert ~150 px. Ny `scene.sperrStille` så resten av FJORDs skog står pikselidentisk | `test_banetema.js` (224/224), `test_lag.js` (229/229), `test_banegeometri.js` uendret på 14, `chrome_harness.py maal` (FJORD 29,3 ms), `shot --t 0.33` før/etter på DAG og SOLNEDGANG i `maalinger/bru_fix/` |
+| Bru | ferdig | `db8f70c` | Brua leste som vei på en voll: vannet går nå inn under dekket (bakkelaget, så asfalten dekker alt som stikker inn), retningsbestemt slagskygge med bilskyggens sol (0 på landkarene → 22 px over sundet), mørk kantbjelke utenfor rekkverket (`bjelke` 3,05:1 mot vannet), lyse fundamenter med omriss hvert ~150 px. Ny `scene.sperrStille` så resten av FJORDs skog står pikselidentisk | `test_banetema.js` (224/224), `test_lag.js` (229/229), `test_banegeometri.js` uendret på 14, `chrome_harness.py maal` (FJORD 29,3 ms), `shot --t 0.33` før/etter på DAG og SOLNEDGANG i `maalinger/bru_fix/` |
 
 **Avvik verdt å vite i steg A:**
 
