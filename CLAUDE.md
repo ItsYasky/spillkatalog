@@ -262,7 +262,7 @@ E sluttest.
 
 | Status | Commit | Innhold | Test |
 |---|---|---|---|
-| ferdig | (neste commit) | Ny rad RACINGLINJE i INNSTILLINGER (etter SPØKELSE): AV / ØVING / ALLTID, standard AV. Styrer bare om den blå stiplede linja i `drawTrackScene` TEGNES — `TR.raceLine`, fysikk, AI og geometri er urørt, og sektormarkørene står som før. Eget felt `racinglinje` i `gp_innstillinger`, validert for seg; `SETTINGS_VER` står på 1, så en gammel lagring får bare AV | `test_innstillinger.js` (65/65, var 56), `test_hovedmeny.js` (39/39, var 35 — åtte rader + ←→-syklusen), `test_meny_kontrast.js` (123/123, var 119), `test_banegeometri.js` uendret på 14, resten av suiten grønn, skjermbilder i `maalinger/racinglinje/` |
+| ferdig | `3e9f96b` | Ny rad RACINGLINJE i INNSTILLINGER (etter SPØKELSE): AV / ØVING / ALLTID, standard AV. Styrer bare om den blå stiplede linja i `drawTrackScene` TEGNES — `TR.raceLine`, fysikk, AI og geometri er urørt, og sektormarkørene står som før. Eget felt `racinglinje` i `gp_innstillinger`, validert for seg; `SETTINGS_VER` står på 1, så en gammel lagring får bare AV | `test_innstillinger.js` (65/65, var 56), `test_hovedmeny.js` (39/39, var 35 — åtte rader + ←→-syklusen), `test_meny_kontrast.js` (123/123, var 119), `test_banegeometri.js` uendret på 14, resten av suiten grønn, skjermbilder i `maalinger/racinglinje/` |
 
 > Avvik, målinger og begrunnelser for dette avsnittet: se `DAGBOK.md`.
 

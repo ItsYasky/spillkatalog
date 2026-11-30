@@ -2465,7 +2465,7 @@ Byggetiden er **24,1 ms** for FJORD (26,1 i D1 — GC-støy, lærdom 7), sum
 
 | Status | Commit | Innhold | Test |
 |---|---|---|---|
-| ferdig | (neste commit) | RACINGLINJE AV / ØVING / ALLTID i INNSTILLINGER, standard AV | `test_innstillinger.js`, `test_hovedmeny.js`, `test_meny_kontrast.js`, `test_banegeometri.js` |
+| ferdig | `3e9f96b` | RACINGLINJE AV / ØVING / ALLTID i INNSTILLINGER, standard AV | `test_innstillinger.js`, `test_hovedmeny.js`, `test_meny_kontrast.js`, `test_banegeometri.js` |
 
 **Avvik verdt å vite:**
 
