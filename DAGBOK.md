@@ -2083,6 +2083,8 @@ E sluttest.
 | B | ferdig | `b42bd03` | `groundLayer` for `terrain:'fjord'` | `test_banetema.js` (220/220), `test_banegeometri.js` uendret på 14, `chrome_harness.py maal` (FJORD 22,6 ms) |
 | C | ferdig | `7f975d9` | Naustrekka, brua og nattlysene | `test_banetema.js` (221/221), `test_banegeometri.js` uendret, `chrome_harness.py maal` + ny `margin` |
 | D1 | ferdig | `2f6415b` | Tunnelen visuelt — fjellvegg, mørkere dekke, lamper, skjermdemping | `test_banetema.js` (224/224), `test_banegeometri.js` uendret, `chrome_harness.py maal` + `margin`, `maalinger/tunnel_D1.txt` |
+| D2 | hoppet over | — | Yasirs beslutning: FJORD forblir fysikk-ren; i `SENERE.md` sammen med racecraft | — |
+| E | ferdig | (neste commit) | Sluttesten | alle porter, `signatur`, full AI-sim |
 
 **Avvik verdt å vite i steg A:**
 
@@ -2386,6 +2388,50 @@ Alle tall under står i `maalinger/tunnel_D1.txt`.
 Byggetiden gikk 24,3 → **26,1 ms**. Den ble målt til 31,7 ms på første kjøring
 og 26,1 på neste — lærdom 7, ett høyt tall er GC-støy. Margin-tallet falt
 116 → **103 px** fordi veggen er 96 px bred og rekker 149 px ut; gulvet er 55.
+
+**Avvik verdt å vite i steg E (sluttesten):**
+
+1. **Signaturavstanden ble først regnet i feil enhet — banene er IKKE blitt
+   likere.** Første utregning ga VULCANO/DISCESA 14,37 mot 24,94 i runde 4.
+   Metoden er den samme: samme masker (HUD, ledertavle, minikart, egen bil),
+   samme kamerapunkt (`ARK_T`/`landmarkT`) og samme døgntid — døgntid og `t`
+   er identiske for alle 13 gamle baner i begge rundene. Rutenettene er
+   identiske bortsett fra rutene 10, 32, 33 og 43, som avviker med høyst
+   3,06/255, og de samme fire varierer også mellom to sidelastinger av uendret
+   kode — det er AI-biler/merkelapper som tegnes om, altså støy. Feilen var
+   formelen min: runde 4 regnet «RMS over rutene» (kvadratisk RGB-avstand
+   midlet per RUTE), mitt skript midlet per FARGEKANAL, og da blir hvert tall
+   nøyaktig √3 for lite. Bevist ved å kjøre begge formlene på runde 4s EGNE
+   filer: 14,40 med min, 24,94 med runde 4s — forholdet er 1,7321 på hvert par.
+   Riktige tall i runde 4-enheten: VULCANO/DISCESA **24,89** (runde 4: 24,94),
+   MONTE SPIRA/VISTANOTTE **30,86** (30,77). Ingen regresjon.
+
+2. **FJORDs nærmeste nabo er SERPENTINA**, 45,04 på egen døgntid og 57,70 med
+   alle på DAG. Det er 1,81x / 1,87x lenger enn feltets svakeste par innbyrdes.
+   Hele lista står i `maalinger/maal_signatur_fjord_E.txt`, rutenettene i
+   `signatur_E_fjord_naturlig.txt` og `signatur_E_fjord_dag.txt`.
+
+3. **AI-simen er bit-identisk med steg A** på alle 56 konfigurasjoner
+   (`ai_baseline_fjord_A.json` mot `ai_baseline_fjord_E.json`, 0 felt endret).
+   Det er det sterkeste beviset på at B, C og D1 er rent visuelle. FJORD:
+   spredning etter 8 runder 0,56 / 0,76 / 0,46 / 0,72 (krav < 1), 0 brudd,
+   0 veggtreff, 0 utenfor. Utliggerne på banegrensebrudd er fortsatt
+   SERPENTINA (4,9–6,7) og DISCESA CASUAL/ULTRA (4,85) — begge kjente.
+
+4. **Harnessen skriver bare rutenett, ikke avstander.** Formelen står bare i
+   prosa her i DAGBOK, og det var det som gjorde feil enhet mulig. Lagt i
+   `SENERE.md` (en `--avstand`-utskrift). Flagget heter `--ut`, ikke `--out`.
+
+5. **D2 hoppet over** etter Yasirs beslutning. Lagt i `SENERE.md` som én
+   framtidig runde sammen med racecraft, fordi begge rører `update()` og da
+   bare trenger ÉN full AI-sim-bevisføring. Hva «racecraft» skal dekke er ikke
+   definert ennå — det må avklares med Yasir før runden starter.
+
+6. **NORDHAV-punktet i SENERE ble oppdatert, ikke duplisert** — det fantes
+   alt en linje om NORDHAV/FRONTIER-lakken; FJORD er nå nevnt i den.
+
+Byggetiden er **24,1 ms** for FJORD (26,1 i D1 — GC-støy, lærdom 7), sum
+204,6 ms over 14 baner, ingen over 100.
 
 ### ASTEROIDER (`asteroids.html`)
 

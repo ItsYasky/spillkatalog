@@ -1,0 +1,60 @@
+FJORD steg E — fingeravtrykk. Samme enhet som runde 4 (maal_signatur_E.txt):
+avstand = RMS over rutene av euklidsk RGB-avstand per rute (6x8-rutenett,
+HUD, ledertavle, minikart og spillerbil maskert). Raa rutenett i
+signatur_E_fjord_naturlig.txt og signatur_E_fjord_dag.txt.
+
+MERK: foerste utregning i steget delte paa antall FARGEKANALER (3 per rute)
+i stedet for antall ruter og ga alle tall faktor sqrt(3)=1,732 for smaa
+(VULCANO/DISCESA 14,37 i stedet for 24,89). Rutenettene selv er de samme som
+i runde 4 — se bunnen av fila. Ingen bane har blitt likere en annen.
+
+======================================================================
+A) HVER BANE I SIN EGEN DOEGNTID
+======================================================================
+FJORD mot alle 13:
+   45.04  SERPENTINA
+   61.22  CAMPAGNA
+   61.36  TEMPIO
+   62.28  MONTE SPIRA
+   69.06  ALPEN
+   69.61  DISCESA
+   70.90  ARDENNE
+   71.34  LABIRINTO
+   72.69  VULCANO
+   75.31  ESSE
+   85.08  DESERTO
+   85.36  VISTANOTTE
+   86.66  DUNA
+Naermeste nabo:          SERPENTINA 45.04
+Svakeste par blant de 13: VULCANO/DISCESA 24.89  (runde 4: 24,94)
+FJORD/naermeste delt paa svakeste par: 1.81x
+
+======================================================================
+B) ALLE 14 PAA DAG
+======================================================================
+FJORD mot alle 13:
+   57.70  SERPENTINA
+   73.69  TEMPIO
+   78.43  MONTE SPIRA
+   79.45  CAMPAGNA
+   80.36  ALPEN
+   80.45  VISTANOTTE
+   86.24  ARDENNE
+   89.02  DUNA
+   89.05  LABIRINTO
+   91.43  DISCESA
+   92.90  VULCANO
+   96.05  ESSE
+  106.99  DESERTO
+Naermeste nabo:          SERPENTINA 57.70
+Svakeste par blant de 13: MONTE SPIRA/VISTANOTTE 30.86  (runde 4: 30,77)
+FJORD/naermeste delt paa svakeste par: 1.87x
+
+======================================================================
+RUTENETTENE MOT RUNDE 4 (maal_signatur_E_etter*.txt)
+======================================================================
+signatur_E_fjord_naturlig.txt: av 48 ruter er bare [10, 32, 33, 43] ulike, maks utslag 3.06 av 255
+signatur_E_fjord_dag.txt: av 48 ruter er bare [10, 32, 33, 43] ulike, maks utslag 2.82 av 255
+Rute 10, 32, 33 og 43 varierer OGSAA mellom to kjoeringer av identisk kode
+i dette steget (ALPEN er DAG i begge filene og avviker der) — sidelasting-
+stoey, ikke endring i banene. Doegntid og kamerapunkt er like for alle 13.
