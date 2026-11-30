@@ -639,6 +639,13 @@ def shot_js(bane, tod, modus, ved_landemerke=True, t_overstyr=None, tid=0.0,
     var rl=TR.raceLine[i];
     player.x=rl[0]; player.y=rl[1]; player.angle=TR.heading[i];
     camX=player.x; camY=player.y; camAngle=player.angle;
+    // Rundeposisjonen MÅ settes sammen med koordinatene. Den regnes normalt ut
+    // i update(), som er nullet rett over, så uten denne linja står curProg på
+    // det den var ved startRace() uansett hvor bilen er flyttet. Alt draw()
+    // slår opp på rundeposisjon — FJORDs tunneldemping er den første — ville da
+    // vært av i hvert eneste skjermbilde, og bildet ville «bevist» at en riktig
+    // kodet effekt ikke virker. Lærdom 9 i CLAUDE.md i praksis.
+    player.curProg=maalT; player.prevProg=maalT;
     // --tid: løpsklokka SETTES, i sekunder. Fordi update() er nullet over står
     // raceTime ellers på 0 i hvert eneste skjermbilde, og alt som beveger seg
     // (flagg, marshaler, den bevegelige detaljen i steg D2) ville kommet ut i

@@ -3223,6 +3223,35 @@ const THEMES={
     // felter den kjenner. Samme grunn som `mow` (bare TEMPIO) og `treeHi`
     // (bare fire baner) står der.
     bru:{t0:0.29,t1:0.37},
+    // TUNNELEN. Samme grunn til å stå ÉTT sted som `bru`: `landmark` tegner
+    // fjellveggen og det mørkere dekket, mens `draw()` demper skjermen når
+    // spilleren er inne i intervallet. To utgaver av de to tallene er to
+    // utgaver av hvor tunnelen ER, og da er det bare et spørsmål om tid før
+    // dempingen slår inn et annet sted enn veggen.
+    //
+    // 0,40–0,58 er ikke rundet til: Blindsvingen ligger på 0,47 og skal være
+    // inne i fjellet, munningen i hver ende skal ligge i de slake partiene
+    // (maks |smoothCurv| er 0,0451 her), og rett-modus-sona på 0,032–0,146
+    // ligger langt unna. Brua slutter på 0,37, altså 0,03 av runden foran
+    // tunnelmunningen — nær nok til at de to leses som samme fjellparti, langt
+    // nok fra at dekket og fjellveggen ikke kan røre hverandre.
+    //
+    // `demp` er hvor mye det BAKTE dekket mørknes inne i tunnelen, som alfa på
+    // et svart vask. Vask og ikke en egen heldekkende tone, fordi kantlinjene
+    // (`rgba(241,245,249,.55)`) og kerbene tegnes FØR `landmark` og ville blitt
+    // malt over — i en tunnel er kantlinja det eneste som sier hvor veien
+    // slutter. Tallet står her og ikke inne i tegnefunksjonen fordi
+    // test_banetema.js måler lakkene mot det mørknede dekket (sjekk 21): en
+    // tone som bor i en tegnefunksjon kan bare måles ved å kjøre tegningen.
+    //
+    // 0,26 er et TAK og ikke et ønske. Midtlinja er `rgba(241,245,249,.55)` på
+    // asfalten og måler 4,34:1 mot den; vasket mørkner linja og dekket
+    // sammen, og forholdet faller monotont — 3,04:1 ved 0,28 og under 3:1 ved
+    // 0,30. 0,26 gir 3,16:1, altså siste trinn med margin. Dekket blir da
+    // 1,26:1 mørkere enn asfalten ute, og det er med vilje lite: det meste av
+    // «mørkere» kommer fra skjermdempingen i `draw()`. Det bakte dekket er den
+    // delen som også virker om NATTA, der dempingen er null.
+    tunnel:{t0:0.40,t1:0.58,demp:0.26},
     // Målt mot #2a3b33: vann 3,45 · vannKant 5,18 · stein 3,76 · steinKant 3,26
     // · sno 9,01 · snoKant 6,86 · gran 3,18 · granTopp 4,99 · bjork 5,55 ·
     // bjorkTopp 7,50. Grantonen er den stramme: en gran SKAL være mørk, men en
@@ -3262,10 +3291,18 @@ const THEMES={
              gran:'#43936c', granTopp:'#62b98c',
              bjork:'#8fbf6a', bjorkTopp:'#b5d98f',
              naust:'#dd5f45', naustDor:'#2f3338',
-             dekke:'#9a9fa5', rekkverk:'#e7ecf0', lys:'#fde68a' },
+             dekke:'#9a9fa5', rekkverk:'#e7ecf0', lys:'#fde68a',
+             tunnelSkygge:'#23282c' },
     // Båtåpningen leses mot naustveggen den står i. Samme unntak som taket på
     // ARDENNE, ALPEN og DISCESA.
-    lagMot:{ naustDor:'naust' },
+    //
+    // `tunnelSkygge` er skyggestripa i foten av fjellveggen, og den leses mot
+    // VEGGEN av samme grunn: en skygge er per definisjon mørkere enn det den er
+    // skyggen av, så mot bakken ville den stått i den samme umulige posisjonen
+    // som et mørkt naustTAK. Veggen er `stein`, altså samme berg som fjellsida
+    // over tunnelen — det ER det samme fjellet, og en egen tunnelgrå ville
+    // sagt at tunnelen er støpt og ikke sprengt.
+    lagMot:{ naustDor:'naust', tunnelSkygge:'stein' },
     groundLayer(s){
       const P=s.TH.lagPal, u=s.utside(), ut=s.TW+s.GRAVEL_SAFE+34;
       const R=Math.min(s.bw,s.bh)*0.014;
@@ -3499,6 +3536,133 @@ const THEMES={
       // Sperra dekker hele rekka, ikke bare ankeret: uten den vokser det bjørk
       // mellom naustene, og en kai med skog på er ingen kai.
       s.sperr(p.x,p.y,L*0.6);
+
+      // ── TUNNELEN gjennom fjellet ──────────────────────────────────────────
+      // Steg D1: dette er MALING. Grusen, kerbene og banegrensene er uendret,
+      // og `update()` er ikke rørt — å treffe fjellveggen koster ingenting,
+      // nøyaktig som bestillingen sier. Harde vegger er steg D2 og en egen
+      // avgjørelse.
+      const TN=s.TH.tunnel;
+      // 1. Det mørkere dekket. Ett vask over HELE veibredden, lagt som ett
+      //    polygon fra −(TW+5) til +(TW+5): `baand` speiler om midtlinja, så
+      //    to halvdeler med svart vask ville dobbeltmørknet den stripa de
+      //    overlapper. Her er `side`-løkka i `baand` i stedet brukt til å legge
+      //    nøyaktig samme flate to ganger — og DET går ikke an med et vask.
+      //    Derfor sin egen gang langs PATH.
+      //
+      //    Vask og ikke heldekkende tone: kantlinjene og kerbene ligger alt på
+      //    asfalten når `landmark` kjøres, og i en tunnel er kantlinja det
+      //    eneste som sier hvor veien slutter. Målt: linja mot dekket holder
+      //    seg over kravet gjennom hele vasket (se maalinger/tunnel_D1.txt).
+      (function(){
+        const i0=Math.round(TN.t0*s.PN), i1=Math.round(TN.t1*s.PN), d=s.TW+5;
+        bx.fillStyle='rgba(0,0,0,'+TN.demp+')';
+        bx.beginPath();
+        for(let i=i0;i<=i1;i++){
+          const a=s.PATH[i%s.PN], h=s.heading[i%s.PN];
+          const x=a[0]-Math.sin(h)*d+s.ox, y=a[1]+Math.cos(h)*d+s.oy;
+          if(i===i0) bx.moveTo(x,y); else bx.lineTo(x,y);
+        }
+        for(let i=i1;i>=i0;i--){
+          const a=s.PATH[i%s.PN], h=s.heading[i%s.PN];
+          bx.lineTo(a[0]+Math.sin(h)*d+s.ox, a[1]-Math.cos(h)*d+s.oy);
+        }
+        bx.closePath(); bx.fill();
+      })();
+      // 2. Fjellveggen, tett inntil asfalten på begge sider. Innerkanten er
+      //    `TW+5`=53, samme sted brudekket begynner: grusvollen er 71 px
+      //    halvbredde, så veggen dekker ALL synlig grus. Det er meningen — en
+      //    tunnel har ikke utforkjøring, og en stripe grus mellom asfalten og
+      //    fjellet ville sagt at det går an å kjøre utenfor.
+      //
+      //    Prisen er den samme som brua betalte og er målt: kerbene går til
+      //    `TW+8`=56, så veggen skjuler de ytterste 3 px av dem på de 24,7 % av
+      //    tunnelen som har kerb (maks |smoothCurv| 0,0451 — slake kurver).
+      //    Fysikken leser ikke kerbene.
+      //
+      //    YTTERKANTEN er ujevn, og det er forskjellen på en tunnel og en grå
+      //    skulder. Første utkast hadde rett ytterkant på 65 px, og
+      //    skjermbildet viste nøyaktig det en rett grå stripe er: en bred
+      //    asfaltrand, ikke et fjell. Et sprengt tverrsnitt har ikke rette
+      //    kanter. Innerkanten er derimot blikkstille — BORINGEN er den ene
+      //    kanten som ER rett, og den må dessuten følge asfalten eksakt.
+      //
+      //    Variasjonen kommer fra `s.nAt` på POSISJONEN og ikke fra `s.rnd`:
+      //    `rnd` er en delt strøm, og ett ekstra trekk her ville flyttet all
+      //    vegetasjon etterpå (krnd-lærdommen fra runde 4 steg C3). ×4 på
+      //    koordinatene gir celler på ~50 px — grovt nok til å lese som berg,
+      //    fint nok til at kanten ikke bølger som en kyststripe.
+      const VEGG=96;
+      (function(){
+        const i0=Math.round(TN.t0*s.PN), i1=Math.round(TN.t1*s.PN), d0=s.TW+5;
+        bx.fillStyle=P.stein;
+        [1,-1].forEach(function(side){
+          bx.beginPath();
+          for(let i=i0;i<=i1;i++){
+            const a=s.PATH[i%s.PN], h=s.heading[i%s.PN];
+            const x=a[0]-Math.sin(h)*side*d0+s.ox, y=a[1]+Math.cos(h)*side*d0+s.oy;
+            if(i===i0) bx.moveTo(x,y); else bx.lineTo(x,y);
+          }
+          for(let i=i1;i>=i0;i--){
+            const a=s.PATH[i%s.PN], h=s.heading[i%s.PN];
+            const ytre=a[0]-Math.sin(h)*side*(d0+VEGG)+s.ox;
+            const ytreY=a[1]+Math.cos(h)*side*(d0+VEGG)+s.oy;
+            const v=s.nAt(ytre*4,ytreY*4);
+            const d=d0+VEGG*(0.62+0.38*v);
+            bx.lineTo(a[0]-Math.sin(h)*side*d+s.ox, a[1]+Math.cos(h)*side*d+s.oy);
+          }
+          bx.closePath(); bx.fill();
+        });
+      })();
+      // 3. Skyggestripa i foten av veggen. Uten den møtes to flate grå felt i
+      //    en strek, og det leses som en malt stripe og ikke som en vegg som
+      //    reiser seg. Den ligger HELT på veggsida av skjøten: 5 px bred om
+      //    TW+8 dekker TW+5,5 til TW+10,5, altså utenfor den mørke asfaltranden
+      //    (TW til TW+5) som er det eneste som markerer veikanten her.
+      kant(TN.t0,TN.t1,s.TW+8,5,P.tunnelSkygge);
+      // 4. Lampene langs veggene, annenhver side, slik ekte tunnellys henger.
+      //    Gløden legges med `s.lys` i VERDENSKOORDINATER — om natta er de det
+      //    eneste lyset inni, og et bakt lys gløder ikke (lærdom 5).
+      //
+      //    Hver lampe har TO deler, og det er med vilje. `s.lys` virker bare om
+      //    natta, så en lampe som bare var en prikk ville vært usynlig på DAG
+      //    og SOLNEDGANG — nøyaktig det første skjermbildet viste, med 2,6 px
+      //    prikker som forsvant i dempingen. LYSPØLEN under er derfor BAKT:
+      //    en myk radial flekk på veggen og dekket som finnes i alle tre
+      //    tidene. Lærdom 3 — det var størrelsen, ikke tonen, som var feil.
+      (function(){
+        const n=16, ut=s.TW+15;
+        for(let k=0;k<n;k++){
+          const q=s.bgAtT(TN.t0+(TN.t1-TN.t0)*(k+0.5)/n);
+          const side=(k%2===0)?1:-1;
+          const x=q.x+q.nx*side*ut, y=q.y+q.ny*side*ut;
+          // Pølen trekkes INNOVER mot veien, der lyset faktisk ville truffet.
+          const px=x-q.nx*side*10, py=y-q.ny*side*10;
+          const gr=bx.createRadialGradient(px,py,0,px,py,30);
+          gr.addColorStop(0,'rgba(253,230,138,.34)');
+          gr.addColorStop(1,'rgba(253,230,138,0)');
+          bx.fillStyle=gr;
+          bx.beginPath(); bx.arc(px,py,30,0,Math.PI*2); bx.fill();
+          bx.fillStyle=P.lys;
+          bx.beginPath(); bx.arc(x,y,3.6,0,Math.PI*2); bx.fill();
+          s.lys(x,y,P.lys,15);
+        }
+      })();
+      // 5. Sperre for vegetasjon over hele veggen. Uten den strør
+      //    `scatterTerrain` gran oppå fjellveggen — den ligger innenfor
+      //    CLEAR-avstanden bare på de innerste pikslene, og resten av båndet er
+      //    lovlig grunn for et tre. En tunnel med skog på taket er ikke en
+      //    tunnel sett ovenfra, det er en allé.
+      (function(){
+        const i0=Math.round(TN.t0*s.PN), i1=Math.round(TN.t1*s.PN);
+        for(let i=i0;i<=i1;i+=4){
+          const a=s.PATH[i%s.PN], h=s.heading[i%s.PN];
+          [1,-1].forEach(function(side){
+            const d=s.TW+5+VEGG/2;
+            s.sperr(a[0]-Math.sin(h)*side*d+s.ox, a[1]+Math.cos(h)*side*d+s.oy, VEGG*0.6);
+          });
+        }
+      })();
     } }
 };
 // Standardverdiene ligger her i stedet for spredt utover tegnekoden, slik at en
@@ -3529,6 +3693,12 @@ function makeTheme(navn){
     // legger vannet UNDER brua og `landmark` tegner dekket OVER vannet — se
     // kommentaren over `bru` i temaet.
     bru: t.bru || null,
+    // FJORDs tunnelintervall. Må hit av samme grunn som `bru`, men med en
+    // leser til: `draw()` demper skjermen ut fra `TR.theme.tunnel`, og `TR.theme`
+    // ER denne kopien. Uten linja her er tunnelen tegnet, men dempingen slår
+    // aldri inn — og det er nøyaktig den feilen som er stille, for begge delene
+    // ser riktige ut hver for seg.
+    tunnel: t.tunnel || null,
     groundLayer: t.groundLayer || null,
     landmark: t.landmark || null,
     // Fargene bakkelaget og landemerket tegner med, oppgitt som DATA og ikke
@@ -4193,6 +4363,21 @@ const TOD=[
   {name:'NATT',        clr:'#818cf8', night:true,  overlay:'rgba(5,8,20,0.50)'}
 ];
 let todIdx=0;
+// Hvor mye lys det er UTE ved hver døgntid, som andel av dagslys. Avledet av
+// døgnoverleggets egen alfa i stedet for skrevet opp på nytt, slik at en
+// justering av overlegget (nattverdien er alt senket én gang, 0,58 → 0,50 i
+// runde 4 steg C2) ikke etterlater et foreldet tall et annet sted i fila.
+// Regnes ÉN gang her og ikke per bilde — dette er en konstant tabell.
+const TOD_UTELYS=TOD.map(function(td){
+  const m=td.overlay?/([\d.]+)\s*\)\s*$/.exec(td.overlay):null;
+  return m?1-parseFloat(m[1]):1;
+});
+// Hvor lyst det er INNE i tunnelen, i samme enhet. Tallet er satt av en MÅLING
+// og ikke av smak: plassnummeret bak AI-bilene er den eneste teksten som havner
+// under tunnelvasket, og den tåler demping opp til 0,48 ved DAG og 0,35 ved
+// SOLNEDGANG før den faller under 4,5:1 (maalinger/tunnel_D1.txt). 0,62 gir
+// 0,380 og 0,205 — under begge takene med margin.
+const TUNNEL_LYS=0.62;
 
 // Selectable race distance — replaces the old hardcoded 5-lap race. LAPS is
 // kept as the live value everything else reads (finish check + HUD), while
@@ -4674,6 +4859,37 @@ function startPractice(){
   state='practice';
 }
 
+// Hvor mye skjermen mørknes av at spilleren er inne i tunnelen, 0–1.
+//
+// Tallet er AVLEDET og ikke valgt per døgntid: inne i tunnelen er det en fast
+// mengde lys (lampene i veggen), og dempingen er bare forskjellen mellom den og
+// lyset UTE:
+//
+//     demping = maks(0, 1 − TUNNEL_LYS / utelys)
+//
+// Det gir 0,380 ved DAG, 0,205 ved SOLNEDGANG og 0,000 om NATTA. At natta
+// faller ut av seg selv er ikke en omgåelse av kravet — en opplyst tunnel er
+// ikke mørkere enn natta utenfor, så det er ingen overgang å male. Tunnelen er
+// likevel mørkere enn resten av banen om natta: det mørkere DEKKET er bakt inn
+// i bakgrunnen og gjelder alle tre tidene. Målingen er dessuten enig med
+// utledningen — taket for 4,5:1 om natta er nøyaktig 0,00.
+//
+// RØRER IKKE FYSIKK. Dette er `draw()`, ikke `update()`: ingen ser på tallet
+// annet enn fyllfargen på ett rektangel.
+function tunnelDemping(prog){
+  const TN=TR.theme.tunnel;
+  if(!TN) return 0;
+  const full=Math.max(0, 1 - TUNNEL_LYS/TOD_UTELYS[todIdx]);
+  if(full<=0) return 0;
+  // Munningene tones inn over 0,012 av runden (~125 px, drøyt én banebredde).
+  // Uten overgangen slår dempingen på som en bryter idet rundeposisjonen
+  // passerer t0, og et helt bilde som hopper i lyshet leses som en feil i
+  // spillet og ikke som en tunnel.
+  const F=0.012;
+  if(prog < TN.t0-F || prog > TN.t1+F) return 0;
+  const inn=Math.min((prog-(TN.t0-F))/F, ((TN.t1+F)-prog)/F, 1);
+  return full*Math.max(0,inn);
+}
 function inStraightZone(prog){
   return TR.straightZones.some(z=> z.b<z.a ? (prog>=z.a||prog<=z.b) : (prog>=z.a&&prog<=z.b));
 }
@@ -6795,6 +7011,22 @@ function draw(){
     ctx.beginPath(); ctx.rect(0,HY,W,H-HY); ctx.clip();
     ctx.fillStyle=TOD[todIdx].overlay; ctx.fillRect(0,HY,W,H-HY);
     ctx.restore();
+  }
+
+  // Tunneldemping: et ekstra svart vask mens spilleren er INNE i tunnelen.
+  // Samme klipp som døgnoverlegget over, og av samme grunn — HUD-stripa over
+  // HY skal ikke mørknes. Alt annet av tekst (ledertavla, minikartet, hele den
+  // øverste linja) tegnes ETTER dette punktet og er derfor også urørt; den
+  // eneste teksten som faktisk havner under vasket er plassnummeret bak
+  // AI-bilene, og den er målt (se under).
+  if(TR.theme.tunnel && player && (state==='playing'||state==='practice'||state==='countdown')){
+    const d=tunnelDemping(player.curProg);
+    if(d>0){
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0,HY,W,H-HY); ctx.clip();
+      ctx.fillStyle='rgba(0,0,0,'+d.toFixed(3)+')'; ctx.fillRect(0,HY,W,H-HY);
+      ctx.restore();
+    }
   }
 
   // ambient life: drifting birds over forest/mountain tracks, rising heat-

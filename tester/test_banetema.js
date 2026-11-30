@@ -607,6 +607,46 @@ function kjør(game){
       'kravet er ×' + TENT_MARGIN + ' — under det slutter D1-gløden å lese som lys i en vegg');
   });
 
+  // 21. Et MØRKERE dekke inne i en tunnel er en asfalttone sjekk 4 aldri ser.
+  //     Sjekk 4 måler hver lakk mot `theme.asphalt`, men FJORDs tunnel legger
+  //     et svart vask over veien i `landmark`, og bilene kjører på DET dekket
+  //     i 0,18 av runden. En bil som forsvinner der ville sluppet gjennom hele
+  //     testen, og den ene banen den gjelder er dessuten den banen man ser
+  //     dårligst på uansett. Kravet er lakkens eget: base ELLER acc ≥ 3:1.
+  //
+  //     Vaskets alfa må derfor stå som DATA i temaet (`tunnel.demp`) og ikke
+  //     som et tall inne i tegnefunksjonen — ellers kan den mørknes uten at
+  //     noen måler det. Samme grep som lagPal: tonen bor der testen når den.
+  TRACKS.forEach(function(t){
+    const TN = t.theme.tunnel;
+    if(TN == null) return;
+    sjekk('tunnelen har demp som data: ' + t.name,
+      typeof TN.demp === 'number' && TN.demp >= 0 && TN.demp < 1 &&
+      typeof TN.t0 === 'number' && typeof TN.t1 === 'number' && TN.t1 > TN.t0,
+      'tunnel må ha t0 < t1 og demp i [0,1) — fikk ' + JSON.stringify(TN));
+    if(!erHex(t.theme.asphalt) || typeof TN.demp !== 'number') return;
+    // Vasket komponeres som lerretet gjør det: svart med alfa over asfalten.
+    const dekke = komponer(t.theme.asphalt, [0, 0, 0, TN.demp]);
+    const stryker = [];
+    let verstHer = { v: Infinity, navn: '' };
+    lakk.forEach(function(l){
+      if(l.bane && l.bane !== t.name) return;
+      const v = Math.max(game.contrastRatio(l.lv.base, dekke), game.contrastRatio(l.lv.acc, dekke));
+      if(v < verstHer.v) verstHer = { v: v, navn: l.navn };
+      if(v < 3) stryker.push(l.navn + ' (' + v.toFixed(2) + ':1)');
+    });
+    sjekk('lakkontrast mot tunneldekket: ' + t.name, stryker.length === 0,
+      'dekket er ' + dekke + ' (asfalt ' + t.theme.asphalt + ' + ' + TN.demp +
+      ' svart) — ' + stryker.length + ' lakkering(er) under 3:1: ' + stryker.join(', '));
+    // Midtlinja er det ENESTE som sier hvor veien går inne i fjellet, og vasket
+    // ligger oppå den. Den er `rgba(241,245,249,.55)` på asfalten; begge deler
+    // mørknes av vasket, så forholdet må regnes på de komponerte tonene.
+    const linje = komponer(komponer(t.theme.asphalt, [241, 245, 249, 0.55]), [0, 0, 0, TN.demp]);
+    const vL = game.contrastRatio(linje, dekke);
+    sjekk('midtlinja overlever tunnelvasket: ' + t.name, vL >= 3,
+      'linje ' + linje + ' mot dekke ' + dekke + ' = ' + vL.toFixed(2) + ':1 (krav 3:1)');
+  });
+
   return { res: res, verste: verste, versteLag: versteLag, refL: refL, lakkAntall: lakk.length };
 }
 

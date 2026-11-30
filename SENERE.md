@@ -71,6 +71,10 @@ høyst én linje under som sier hvor i koden det gjelder.
   Håndmålingen var `pad − (avstandUt + hoyde)`, altså hvor langt landemerket rekker langs NORMALEN. Den kan ikke se utstrekningen LANGS banen, og det er nesten alltid den som er minst. Det nye `chrome_harness.py margin` fanger alle fire lerretskantene og gir DISCESA 61 px, ikke 128. Tallene fra de to metodene skal ikke sammenlignes. Rydd bort 128-tallet i `DAGBOK.md` og i bestillingsfila når FJORD er ferdig, så det ikke blir sitert videre som et gulv.
 - [GRAND PRIX] `test_spiller_sving.js` skriver ingen bestått/strøket-linje – liten – 2026-11-25
   Den er en RAPPORT, ikke en test, men ligger i `tester/` med samme navnemønster som de andre. En løkke over `tester/test_*.js` som griper etter oppsummeringslinja får derfor null treff på den og ser ut som en stille feil. Enten et eget navneprefiks (`rapport_`), eller en avsluttende linje som sier at den er en rapport.
+- [GRAND PRIX] Plassnummeret bak AI-bilene måler 4,33:1 om natta – liten – 2026-11-30
+  Etiketten er `#e2e8f0` på en `rgba(5,7,10,.72)`-plate (`drawCar`, rett etter kommentaren «Plassnummeret»). På asfalten komponerer det til 14,73:1 ved dag, men nattoverlegget klemmer det til 4,33:1, altså under 4,5:1. Funnet fordi steg D1 måtte måle hva som ligger under tunnelvasket — dette er den ENESTE teksten som gjør det, og den var alt under kravet uten tunnelen. Enkleste rettelse er å heve platas alfa, som ikke rører fargene: 0,72 → 0,88 gir 5,0:1. Ville dessuten frigjort rom til å dempe tunnelen om natta også, som i dag er null nettopp på grunn av dette taket.
+- [GRAND PRIX] Klokka i HUD-stripa måler 4,24:1 – liten – 2026-11-30
+  `#64748b` mot `rgba(5,7,10,.92)` ≈ `#050709`. Samme måling som over, bare i den øverste stripa, og den er uavhengig av både tunnel og døgntid. `test_meny_kontrast.js` dekker menyene og ikke løps-HUD-en, så ingen test ser den. Ett hakk lysere (`#7a8798`) gir 5,4:1.
 
 ## Arkaden (felles)
 

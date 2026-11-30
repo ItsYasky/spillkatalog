@@ -1,0 +1,65 @@
+FJORD steg D1 — tunnelen. Alle tall målt med spillets egen contrastRatio.
+Ad hoc-maaling kjoert mot spillets eget scope; begrunnelsene staar i DAGBOK.md.
+
+── 1. GEOMETRI ────────────────────────────────────────────────────────────
+intervall            0.4–0.58   (150 PATH-punkt, 1881 px, 19.6 banebredder)
+kerb i tunnelen      24.7 %   maks |smoothCurv| 0.0451
+rett-modus-soner     [[0.0319,0.1457]]  — ingen overlapp
+brua slutter         0.37   (0.030 av runden foran munningen)
+veggen               innerkant TW+5=53 px, 96 px bred, ytterkant varierer 0,62–1,00 av bredden
+
+── 2. DET BAKTE DEKKET (tunnel.demp) ──────────────────────────────────────
+Vask og ikke egen tone: midtlinja og kerbene ligger alt på asfalten når
+landmark kjører. Taket settes av midtlinja, ikke av bilene.
+
+demp  dekke    midtlinje  linje/dekke   verste lakk mot dekket
+0.00  #363c40  #9da2a6   4.34:1         4.11:1 (ONYX Vanlig)
+0.10  #31363a  #8d9295   3.88:1         4.49:1 (ONYX Vanlig)
+0.20  #2b3033  #7d8185   3.40:1         4.90:1 (ONYX Vanlig)
+0.24  #292e31  #777b7e   3.22:1         5.05:1 (ONYX Vanlig)
+0.26  #282c2f  #74787b   3.16:1  <- VALGT  5.17:1 (ONYX Vanlig)
+0.28  #272b2e  #717477   3.04:1         5.24:1 (ONYX Vanlig)
+0.30  #262a2d  #6e7174   2.95:1         5.32:1 (ONYX Vanlig)
+0.34  #24282a  #686b6d   2.77:1         5.47:1 (ONYX Vanlig)
+0.40  #202426  #5e6163   2.51:1         5.75:1 (ONYX Vanlig)
+
+Kravet 3:1 på midtlinja brytes ved demp 0,30. Valgt 0,26 = 3,16:1.
+Lakkene setter INGEN grense: de er alle lysere enn asfalten, så et mørkere
+dekke gjør dem bedre (verste lakk 4,11:1 ved 0,00 → 5,17:1 ved 0,26).
+Dekket blir 1,26:1 mørkere enn asfalten utenfor tunnelen.
+
+── 3. SKJERMDEMPINGEN (TUNNEL_LYS = 0,62) ─────────────────────────────────
+demping = maks(0, 1 − TUNNEL_LYS / utelys),  utelys = 1 − døgnoverleggets alfa
+
+tid          utelys  demping   tak(4,5:1)   plassnummer uten → med
+DAG         1.00    0.380     0.48         14.73:1 → 6.02:1
+SOLNEDGANG  0.78    0.205     0.35         9.29:1 → 6.32:1
+NATT        0.50    0.000     0.00         4.33:1 → 4.33:1
+
+HUD-TEKSTEN er URØRT, og det er en egenskap ved tegnerekkefølgen og ikke
+en måling som så vidt gikk: demperektangelet er klippet til rect(0,HY,W,H-HY),
+altså banevisningen, så den øverste stripa ligger utenfor klippet — og
+ledertavla, minikartet og hele HUD-raden tegnes ETTER demperektangelet.
+Den eneste teksten som faktisk havner under vasket er plassnummeret bak
+AI-bilene, og den står i tabellen over.
+
+MERK: plassnummeret ligger på 4,33:1 om NATTA allerede UTEN demping. Det er
+en eksisterende sak og ikke noe dette steget innfører — se SENERE.md.
+Dempingen om natta er null, så steget gjør den ikke verre.
+
+── 4. MÅLT I DET KJØRENDE SPILLET (midlere luminans, banevisningen) ───────
+Samme bilde, eneste forskjell er TUNNEL_LYS. Beviser at dempingen fyrer.
+
+DAG  t=0,47 (inne)      demping på 0,04181   av 0,11169   forhold 0,374
+DAG  t=0,394 (i fade)   demping på 0,05506   av 0,08517   forhold 0,647
+DAG  t=0,65 (utenfor)             0,15117    — dempingen er avgrenset
+NATT t=0,47  TUNNEL_LYS=0,62 → demp 0     0,03282
+NATT t=0,47  TUNNEL_LYS=0,40 → demp 0,20  0,02155   — nattgrenen ER nåbar,
+                                                      0,62 er det som nuller den
+
+── 5. TONENE ──────────────────────────────────────────────────────────────
+stein (fjellveggen)  #8b9299  3.76:1 mot verste bakketone
+                              3.55:1 mot asfalten utenfor tunnelen
+                              4.47:1 mot tunneldekket
+tunnelSkygge         #23282c  4.73:1 mot stein (lagMot)
+lys (lampene)        #fde68a  2.53:1 mot veggen de henger på

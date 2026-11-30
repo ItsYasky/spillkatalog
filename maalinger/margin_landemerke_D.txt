@@ -1,0 +1,18 @@
+BANE	margin_px	kant	bgPad
+ALPEN	55	venstre	256
+DISCESA	61	venstre	240
+FJORD	103	venstre	232
+LABIRINTO	109	bunn	200
+CAMPAGNA	176	venstre	296
+VULCANO	273	topp	184
+ARDENNE	320	topp	312
+ESSE	324	bunn	216
+VISTANOTTE	442	bunn	264
+SERPENTINA	467	bunn	224
+DESERTO	508	bunn	336
+DUNA	550	bunn	224
+MONTE SPIRA	621	bunn	232
+TEMPIO	737	venstre	352
+
+minste margin: ALPEN 55 px (venstre kant)
+gulv (laveste godkjente): 55 px   under gulvet: ingen

@@ -252,6 +252,9 @@ E sluttest.
 | B | ferdig | `b42bd03` | `groundLayer` for `terrain:'fjord'`: fjorden langs kaia, sundet, fjellside med snø, kystskog av gran (ny `dGran`) og bjørk | `test_banetema.js` (220/220), `test_banegeometri.js` uendret på 14, `chrome_harness.py maal` (FJORD 22,6 ms), 1:1-skjermbilder på SOLNEDGANG |
 | C | ferdig | `7f975d9` | `landmark` for FJORD: naustrekka (7 små røde naust med mørk båtåpning i gavlen, slipp og kailykter, lagt med `plasser(...,hoyde=50)`), brua over sundet (dekke, rekkverk med armco-understrek, stolper, landkar og skygge på vannet) og nattlys i verdenskoordinater. `bru`-intervallet inn i `makeTheme`-hvitelista, og ett nytt `belte`-kall så sundet har vann på BEGGE sider hele brua | `test_banetema.js` (221/221), `test_banegeometri.js` uendret på 14, `chrome_harness.py maal` (FJORD 24,3 ms, 9 nattlys), ny `chrome_harness.py margin` (FJORD 116 px, gulv 55), skjermbilder på SOLNEDGANG og NATT |
 
+| D1 | ferdig | — | Tunnelen VISUELT (rører ikke fysikk): fjellvegg 96 px bred tett inntil asfalten på begge sider gjennom 0,40–0,58, ujevn ytterkant fra `nAt`, mørkere bakt dekke (`tunnel.demp` 0,26 — taket satt av midtlinja), 16 veggamper med bakt lyspøl + `addLight`, og en skjermdemping i `draw()` som er AVLEDET av døgnoverleggets alfa (0,380 · 0,205 · 0,000) | `test_banetema.js` (224/224, tre nye sjekker), `test_banegeometri.js` uendret på 14, `chrome_harness.py maal` (FJORD 26,1 ms, 25 nattlys), `margin` (FJORD 103 px), `maalinger/tunnel_D1.txt`, DAG- og NATT-bilder i tunnelen |
+| D2 | ikke startet | — | Harde tunnelvegger. VALGFRITT og en egen avgjørelse — bestillingen sier «Spør meg før du gjør D2». Rører `update()`, altså fysikk-/AI-stien, og krever full AI-sim bevist bit-identisk på de 13 andre | — |
+
 > Avvik, målinger og begrunnelser for dette avsnittet: se `DAGBOK.md`.
 
 ### ASTEROIDER (`asteroids.html`)

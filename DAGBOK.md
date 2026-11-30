@@ -2082,6 +2082,7 @@ E sluttest.
 | A | ferdig | `69cbc34` | FJORD i `TRACKS` + minimalt `THEMES`-tema, geometrilåsen utvidet til 14 | `test_banegeometri.js` (14/14), `test_banetema.js` (218/218), `test_ai_sim.js`, `chrome_harness.py maal` |
 | B | ferdig | `b42bd03` | `groundLayer` for `terrain:'fjord'` | `test_banetema.js` (220/220), `test_banegeometri.js` uendret på 14, `chrome_harness.py maal` (FJORD 22,6 ms) |
 | C | ferdig | `7f975d9` | Naustrekka, brua og nattlysene | `test_banetema.js` (221/221), `test_banegeometri.js` uendret, `chrome_harness.py maal` + ny `margin` |
+| D1 | ferdig | `—` | Tunnelen visuelt — fjellvegg, mørkere dekke, lamper, skjermdemping | `test_banetema.js` (224/224), `test_banegeometri.js` uendret, `chrome_harness.py maal` + `margin`, `maalinger/tunnel_D1.txt` |
 
 **Avvik verdt å vite i steg A:**
 
@@ -2294,6 +2295,97 @@ bakketonen). Et LAVERE tall ville vært feilen; et høyere er det som skal skje.
 
 Byggetiden gikk 22,6 → **24,3 ms** mot budsjettet på 100, og summen for alle 14
 er 206,3 ms.
+
+**Avvik verdt å vite i steg D1:**
+
+Alle tall under står i `maalinger/tunnel_D1.txt`.
+
+1. **Dekket inne i tunnelen er et VASK og ikke en egen tone, og taket settes av
+   midtlinja — ikke av bilene.** Første tanke var en egen mørk asfalttone i
+   `lagPal`. Den ville malt over midtlinja og kerbene, som begge tegnes før
+   `landmark`, og i en tunnel er midtlinja det eneste som sier hvor veien går.
+   Derfor et svart vask over hele veibredden. Grensa kom så fra motsatt kant av
+   hva jeg ventet: **lakkene setter ingen grense i det hele tatt** — alle er
+   lysere enn asfalten, så et mørkere dekke gjør dem BEDRE (verste lakk, ONYX
+   Vanlig, går 4,11:1 → 5,17:1). Det er midtlinja som ryker: den måler 4,34:1
+   mot asfalten, faller monotont med vasket og bryter 3:1 ved **0,30**. Valgt
+   **0,26** = 3,16:1, siste trinn med margin. Dekket blir da bare 1,26:1
+   mørkere enn asfalten ute, og det er med vilje lite — mesteparten av
+   «mørkere» kommer fra skjermdempingen.
+
+2. **Skjermdempingen er AVLEDET, ikke valgt per døgntid.** Inne i tunnelen er
+   det en fast mengde lys, og dempingen er forskjellen mot lyset ute:
+
+       demping = maks(0, 1 − TUNNEL_LYS / utelys)
+
+   der `utelys` = 1 − døgnoverleggets alfa (1,00 · 0,78 · 0,50) og
+   `TUNNEL_LYS` = 0,62. Det gir **0,380 · 0,205 · 0,000**. Tabellen leses fra
+   overlegget selv og ikke skrevet opp på nytt, nettopp fordi nattverdien alt
+   er justert én gang (0,58 → 0,50 i runde 4 steg C2) og et andre eksemplar
+   ville blitt stående igjen.
+
+   **At NATT faller ut av seg selv er ikke en omgåelse av bestillingen.** En
+   opplyst tunnel er ikke mørkere enn natta utenfor, så det er ingen overgang å
+   male — og tunnelen er likevel mørkere om natta, fordi det bakte dekket
+   gjelder alle tre tidene. Utledningen og målingen er dessuten enige: taket for
+   4,5:1 om natta er nøyaktig **0,00**.
+
+3. **Gulvet 0,62 er satt av en måling.** Den eneste teksten som havner under
+   vasket er plassnummeret bak AI-bilene (HUD-en er urørt, se punkt 4). Den
+   tåler demping opp til **0,48 ved DAG** og **0,35 ved SOLNEDGANG** før den
+   faller under 4,5:1. 0,62 gir 0,380 og 0,205 — under begge takene med margin,
+   og plassnummeret lander på 6,02:1 og 6,32:1.
+
+4. **HUD-teksten kan ikke bli dårligere, og det er tegnerekkefølgen som sier
+   det — ikke en måling som så vidt gikk.** Demperektangelet er klippet til
+   `rect(0,HY,W,H-HY)`, altså banevisningen, så den øverste stripa ligger
+   utenfor klippet. Ledertavla, minikartet og hele HUD-raden tegnes dessuten
+   ETTER rektangelet. Kravet «teksten i HUD-en holder fortsatt 4,5:1» er altså
+   oppfylt strukturelt. Det som faktisk ligger under vasket er ÉN ting, og den
+   er målt.
+
+5. **To eksisterende kontrastsaker falt ut av den målingen, og ingen av dem er
+   rørt** (`SENERE.md`): plassnummeret ligger på **4,33:1 om natta allerede
+   uten tunnel**, og klokka i HUD-stripa på **4,24:1** uansett. Den første er
+   grunnen til at nattdempingen ikke bare *kan* settes til null, den *må* det
+   med dagens plate.
+
+6. **Harnessen satte aldri rundeposisjonen, så bildet ville «bevist» at en
+   riktig kodet effekt ikke virket.** `shot --t` flytter `player.x/y/angle` og
+   kameraet, men `curProg` regnes ut i `update()`, som harnessen nuller. Alt
+   `draw()` slår opp på rundeposisjon — tunneldempingen er det første — ville
+   derfor vært av i hvert eneste skjermbilde. Rettet med én linje
+   (`player.curProg=maalT`). Lærdom 9 i praksis, og den er verdt å merke seg
+   fordi feilen peker FEIL vei: den får korrekt kode til å se død ut.
+
+7. **Veggen måtte ha ujevn ytterkant.** Første utkast var 65 px med rett kant,
+   og skjermbildet viste nøyaktig det en rett grå stripe er: en bred
+   asfaltrand. Nå 96 px med ytterkanten styrt av `s.nAt` på posisjonen
+   (×4 ≈ 50 px celler). Innerkanten er fortsatt blikkstille — boringen ER rett,
+   og den skal følge asfalten eksakt. Lærdom 3: det var formen, ikke tonen.
+
+8. **Lampene trengte en BAKT lyspøl.** `s.lys` virker bare om natta, så 16
+   prikker på 2,6 px var usynlige på DAG og SOLNEDGANG — de forsvant rett i
+   dempingen. Hver lampe er nå en 3,6 px prikk pluss en myk radial flekk som
+   finnes i alle tre tidene, trukket 10 px innover mot veien der lyset faktisk
+   ville truffet. Igjen størrelse og ikke farge.
+
+9. **Fire mutasjoner, alle bet.** Den nye sjekken «midtlinja overlever
+   tunnelvasket» strøk på FØRSTE kjøring med `demp` 0,34 (2,77:1) — den ble
+   skrevet før tallet var valgt og fant feilen uten hjelp. `TUNNEL_LYS` satt
+   til 1,00 (demping av) ga samme bilde på t=0,47 med midlere luminans
+   **0,11169 mot 0,04181** — dempingen fyrer. Samme grep midt i inntoningen på
+   t=0,394 ga 0,08517 mot 0,05506, altså halv styrke der formelen sier halv
+   styrke. `TUNNEL_LYS` satt til 0,40 ga natta en demping på 0,20 og
+   luminansen 0,03282 → 0,02155, som viser at nattgrenen ER nåbar og at 0,62 er
+   det som nuller den.
+
+10. **Dempingen er avgrenset til tunnelen**, målt og ikke antatt: t=0,65 på DAG
+    ligger på 0,15117 mot 0,04181 inne i tunnelen.
+
+Byggetiden gikk 24,3 → **26,1 ms**. Den ble målt til 31,7 ms på første kjøring
+og 26,1 på neste — lærdom 7, ett høyt tall er GC-støy. Margin-tallet falt
+116 → **103 px** fordi veggen er 96 px bred og rekker 149 px ut; gulvet er 55.
 
 ### ASTEROIDER (`asteroids.html`)
 
