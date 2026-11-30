@@ -2085,6 +2085,7 @@ E sluttest.
 | D1 | ferdig | `2f6415b` | Tunnelen visuelt — fjellvegg, mørkere dekke, lamper, skjermdemping | `test_banetema.js` (224/224), `test_banegeometri.js` uendret, `chrome_harness.py maal` + `margin`, `maalinger/tunnel_D1.txt` |
 | D2 | hoppet over | — | Yasirs beslutning: FJORD forblir fysikk-ren; i `SENERE.md` sammen med racecraft | — |
 | E | ferdig | `e427be5` | Sluttesten | alle porter, `signatur`, full AI-sim |
+| Bru | ferdig | (neste commit) | Brua leste som vei på en voll: vannet går nå inn under dekket (bakkelaget, så asfalten dekker alt som stikker inn), retningsbestemt slagskygge med bilskyggens sol (0 på landkarene → 22 px over sundet), mørk kantbjelke utenfor rekkverket (`bjelke` 3,05:1 mot vannet), lyse fundamenter med omriss hvert ~150 px. Ny `scene.sperrStille` så resten av FJORDs skog står pikselidentisk | `test_banetema.js` (224/224), `test_lag.js` (229/229), `test_banegeometri.js` uendret på 14, `chrome_harness.py maal` (FJORD 29,3 ms), `shot --t 0.33` før/etter på DAG og SOLNEDGANG i `maalinger/bru_fix/` |
 
 **Avvik verdt å vite i steg A:**
 
@@ -2432,6 +2433,33 @@ og 26,1 på neste — lærdom 7, ett høyt tall er GC-støy. Margin-tallet falt
 
 Byggetiden er **24,1 ms** for FJORD (26,1 i D1 — GC-støy, lærdom 7), sum
 204,6 ms over 14 baner, ingen over 100.
+
+**Avvik verdt å vite i bru-rettelsen:**
+
+1. **En vanlig sperre flyttet hele skogen.** Vannet under brua må sperre for
+   vegetasjon (ellers står buskene i landbeltet ute på vannet), men en sperre
+   hopper over tegnekallets trekk fra `rnd`, og da flyttet hvert tre som
+   plasseres etterpå seg: 5308 endrede piksler i `shot --modus bg`, spredd over
+   hele kartet. Bestillingen sa «bare innenfor TH.bru», så sperren er gjort
+   STILLE (`scene.sperrStille`): kandidaten tegnes med alfa 0 i stedet for å
+   forkastes. Etterpå: 4377 endrede piksler, alle i én klynge rundt brua, og
+   DESERTOs bg er byte-identisk med før (motorendringen er inaktiv uten stille
+   sperrer).
+
+2. **Skyggen bytter side og får retning.** Den gamle var et symmetrisk mørkt
+   bånd på begge sider — som leste som grøft/veikant. Den nye er dekkets
+   omriss forskjøvet langs bilskyggens sol (1,5, 2,2), klippet utenfor dekkets
+   fotavtrykk (evenodd) så asfalten ikke mørkner. Høyden rampes fra 0 på
+   landkarene, så skyggen vokser ut av brua der den løfter seg.
+
+3. **Fundamentene måles mot bjelken og ikke mot vannet**, samme todelte grep
+   som rekkverket: den mørke omriss-streken bærer 3,05:1 mot vannet i sol, den
+   lyse fyllen 4,44:1 mot vannet i skyggen. En mørk pilar ville vært 1,43:1 i
+   skyggen.
+
+4. **Byggetiden gikk 24,1 → 29,3 ms** for FJORD: fyllet sjekker hver sirkel mot
+   resten av banen (unntatt bruas egen strekning) så vannet fortsatt holder
+   CLEAR der banen kommer tilbake. Godt under 100.
 
 ### ASTEROIDER (`asteroids.html`)
 

@@ -656,12 +656,16 @@ function buildTrackBg(TR){
   // `rnd`. Den tas herfra i stedet, og `rnd`-sekvensen i dBuildingGrid står
   // uendret kall for kall — verifisert med sjekksum over hele strømmen.
   const krnd=mulberry32(seedFromName(cfg.name+'|kvartal'));
+  // 0 = fritt, 1 = sperret, 2 = bare STILLE sperrer. En stille sperre (se
+  // `scene.sperr`) forkaster ikke kandidaten — den tegnes usynlig — så
+  // `rnd`-strømmen blir kall for kall den samme som om sperren ikke fantes.
   function iSperre(x,y){
+    let stille=false;
     for(let i=0;i<sperrer.length;i++){
       const s=sperrer[i], dx=x-s.x, dy=y-s.y;
-      if(dx*dx+dy*dy<s.r*s.r) return true;
+      if(dx*dx+dy*dy<s.r*s.r){ if(!s.stille) return 1; stille=true; }
     }
-    return false;
+    return stille?2:0;
   }
   // Flate bygget av overlappende sirkler: kanten tegnes først som en bredere
   // flate UNDER, slik at flaten får en synlig bredd mot bakken i stedet for å
@@ -721,6 +725,13 @@ function buildTrackBg(TR){
     // Sperrer et område for vegetasjon uten å tegne noe — for landemerker som
     // legger sin egen flate (rullebanen på DESERTO, landsbytomta på ALPEN).
     sperr(x,y,r){ sperrer.push({x,y,r}); },
+    // STILLE sperre: samme virkning på bildet, men kandidaten som treffer den
+    // tegnes usynlig i stedet for å forkastes. Til en flate som legges INN i et
+    // landskap som alt er godkjent — en vanlig sperre flytter hvert tre som
+    // plasseres etter den, over hele banen, fordi den hopper over tegnekallets
+    // trekk fra `rnd`. Målt på FJORD-brua: 5308 endrede piksler i bg, spredd
+    // over hele kartet, mot null utenfor brua med stille sperre.
+    sperrStille(x,y,r){ sperrer.push({x,y,r,stille:true}); },
     // Fortegnet på normalen som peker BORT fra indre felt.
     //
     // En stor flate må ut hit. Legges havet innover, fyller det indre felt og
@@ -1209,11 +1220,15 @@ function buildTrackBg(TR){
       tries++;
       const x=rnd()*bw, y=rnd()*bh;
       if(distToPath(x-ox,y-oy)<CLEAR) continue;
-      if(iSperre(x,y)) continue;
+      const sp=iSperre(x,y);
+      if(sp===1) continue;
       if(t>0 && nAt(x,y)<t) continue;
       if(pts.some(p=>{const dx=p[0]-x,dy=p[1]-y;return dx*dx+dy*dy<minSpace*minSpace;})) continue;
       pts.push([x,y]);
-      draw(x,y);
+      // Stille sperre: tegn med alfa 0. Trekkene fra `rnd` skjer likevel, så
+      // alt som plasseres etterpå havner nøyaktig der det sto før sperren.
+      if(sp===2){ bx.save(); bx.globalAlpha=0; draw(x,y); bx.restore(); }
+      else draw(x,y);
     }
   }
   function dTree(x,y,s,tint,hiTint){
@@ -3292,7 +3307,8 @@ const THEMES={
              bjork:'#8fbf6a', bjorkTopp:'#b5d98f',
              naust:'#dd5f45', naustDor:'#2f3338',
              dekke:'#9a9fa5', rekkverk:'#e7ecf0', lys:'#fde68a',
-             tunnelSkygge:'#23282c' },
+             tunnelSkygge:'#23282c',
+             bjelke:'#3a4047', pilar:'#c5cacf' },
     // Båtåpningen leses mot naustveggen den står i. Samme unntak som taket på
     // ARDENNE, ALPEN og DISCESA.
     //
@@ -3302,7 +3318,16 @@ const THEMES={
     // som et mørkt naustTAK. Veggen er `stein`, altså samme berg som fjellsida
     // over tunnelen — det ER det samme fjellet, og en egen tunnelgrå ville
     // sagt at tunnelen er støpt og ikke sprengt.
-    lagMot:{ naustDor:'naust', tunnelSkygge:'stein' },
+    //
+    // `bjelke` er kantbjelken langs brua og leses mot VANNET den henger over
+    // (3,05:1), ikke mot bakken — over land står den aldri. Den er også det
+    // som skiller dekket fra vannet (3,93:1 mot dekket), og var det mørke
+    // båndet utenfor rekkverket som manglet da brua leste som en voll.
+    // `pilar` er den lyse fundamentfoten, og den leses mot BJELKEtonen fordi
+    // den tegnes med en omriss-strek i den: streken bærer 3,05:1 mot solvannet,
+    // og den lyse fyllen bærer 4,44:1 mot vannet i bruskyggen — der en mørk
+    // pilar ville forsvunnet (1,43:1). Samme todelte grep som rekkverket.
+    lagMot:{ naustDor:'naust', tunnelSkygge:'stein', bjelke:'vann', pilar:'bjelke' },
     groundLayer(s){
       const P=s.TH.lagPal, u=s.utside(), ut=s.TW+s.GRAVEL_SAFE+34;
       const R=Math.min(s.bw,s.bh)*0.014;
@@ -3320,6 +3345,74 @@ const THEMES={
       //    nærmere asfalten enn CLEAR+r, så hullet der sundet går under banen
       //    oppstår av seg selv. Brua som dekker hullet tegnes i `landmark`.
       const B=s.TH.bru;
+      // 2a. VANNET HELT INN UNDER BRUA. Sundet under holder CLEAR-avstand som
+      //     alt annet vann, og med driften (`sving` 150) lå vannkanten 100–200
+      //     px fra dekket — et mørkt landbelte på hver side, og brua leste som
+      //     vei på en voll mellom to dammer. Disse sirklene fyller beltet fra
+      //     INNENFOR dekkekanten (60 px, dekket starter på 53) og ut til
+      //     sundets egen første rad, som regnes med NØYAKTIG belte()s formel så
+      //     fyllet møter dammen der den faktisk ligger.
+      //
+      //     De ligger i bakkelaget og ikke i landemerket av én grunn: asfalten
+      //     og grusen tegnes etterpå og dekker alt som stikker inn under
+      //     banen, så vannet KAN ikke flyte inn over vegen.
+      //
+      //     Langs banen stopper sirklene en hel radius + 8 px innenfor
+      //     landkarene (0,006 av runden i hver ende), så landkarene står på
+      //     land og den runde enden av fyllet blir en naturlig strandkant.
+      //
+      //     Ingen `rnd()` her: glimtet i dVann trekker fra `rnd`, og ett kall
+      //     til der flytter hver eneste busk på resten av banen. Kant og flate
+      //     tegnes derfor for hånd, og glimtet tas fra en hash av posisjonen.
+      const bruFyll=(function(){
+        const rB=R*0.85, blobs=[];
+        const i0=Math.round(B.t0*s.PN), i1=Math.round(B.t1*s.PN);
+        const sperreLand=0.006*s.PN;          // landkarene, i PATH-indekser
+        // Buelengde fra hver ende, så avstanden til landkaret er i piksler.
+        const fraStart=[0];
+        for(let i=i0+1;i<=i1;i++){
+          const a=s.PATH[(i-1)%s.PN], b=s.PATH[i%s.PN];
+          fraStart.push(fraStart[fraStart.length-1]+Math.hypot(b[0]-a[0],b[1]-a[1]));
+        }
+        const lengde=fraStart[fraStart.length-1];
+        const landPx=lengde*sperreLand/(i1-i0);
+        // Avstand til banen UTENOM bruas egen strekning: der banen kommer
+        // tilbake mot seg selv skal vannet fortsatt holde CLEAR.
+        function andreBane(x,y){
+          let m=1e9;
+          for(let j=0;j<s.PN;j++){
+            const k=((j-i0)%s.PN+s.PN)%s.PN;
+            if(k<=i1-i0+40 || k>=s.PN-40) continue;
+            const q=s.PATH[j]; m=Math.min(m,Math.hypot(q[0]-x,q[1]-y));
+          }
+          return m;
+        }
+        let akk=1e9;
+        for(let i=i0;i<=i1;i++){
+          const k=i-i0, igjen=Math.min(fraStart[k],lengde-fraStart[k]);
+          if(k>0){ akk+=fraStart[k]-fraStart[k-1]; }
+          if(akk<rB*0.55) continue;
+          akk=0;
+          const a=s.PATH[i%s.PN], h=s.heading[i%s.PN];
+          const topp=ut+s.nAt(a[0],a[1])*150+s.nAt(a[0]*9,a[1]*9)*rB*0.9;
+          [1,-1].forEach(function(side){
+            const nx=-Math.sin(h)*side, ny=Math.cos(h)*side;
+            for(let d=60; d<topp+rB*0.5; d+=rB*0.9){
+              const x=a[0]+nx*d, y=a[1]+ny*d;
+              const r=rB*(0.85+s.nAt(x*4,y*4)*0.3);
+              if(igjen<landPx+r+8) continue;
+              if(andreBane(x,y)<s.CLEAR+r) continue;
+              blobs.push({x:x+s.ox, y:y+s.oy, r});
+            }
+          });
+        }
+        return blobs;
+      })();
+      // Kanten UNDER sundet og flaten OVER det: sundets egen kant (lys
+      // `vannKant`) ville ellers ligget som en strek tvers gjennom vannet der
+      // fyllet møter dammen. Kanten vår synes da bare der fyllet ender mot land.
+      s.bx.fillStyle=P.vannKant;
+      bruFyll.forEach(b=>{ s.bx.beginPath(); s.bx.arc(b.x,b.y,b.r+7,0,Math.PI*2); s.bx.fill(); });
       s.vann(s.belte(B.t0,B.t1,-u,ut,R*0.85,3,150),{flate:P.vann,kant:P.vannKant});
       // 2b. Sundets YTRE halvdel. Fjorden over rekker bare til 0,32, mens brua
       //     går til 0,37 — altså hadde de siste 0,05 av brua hatt poll på
@@ -3329,6 +3422,18 @@ const THEMES={
       //     skjermbildeverifisert i steg B: å flytte 0,32 til 0,37 der ville
       //     trukket hele fjorden om og endret bildet den ble godkjent på.
       s.vann(s.belte(B.t0,B.t1,u,ut,R*0.85,3,150),{flate:P.vann,kant:P.vannKant});
+      s.bx.fillStyle=P.vann;
+      bruFyll.forEach(b=>{ s.bx.beginPath(); s.bx.arc(b.x,b.y,b.r,0,Math.PI*2); s.bx.fill(); });
+      // Glimtet, samme strek som dVann men fra en hash av posisjonen (se over).
+      s.bx.strokeStyle='rgba(255,255,255,.18)'; s.bx.lineWidth=2;
+      bruFyll.forEach(function(b){
+        const f=Math.abs(Math.sin(b.x*12.9898+b.y*78.233)*43758.5453)%1;
+        const gx=b.x+(f-0.5)*b.r*0.9, gy=b.y+((f*7)%1-0.5)*b.r*0.9;
+        s.bx.beginPath(); s.bx.moveTo(gx-b.r*0.18,gy); s.bx.lineTo(gx+b.r*0.18,gy); s.bx.stroke();
+      });
+      // STILLE sperre: busker som sto i landbeltet skal ikke stå på vannet, men
+      // resten av FJORDs skog er skjermbildegodkjent og skal ikke flytte seg.
+      bruFyll.forEach(b=>s.sperrStille(b.x,b.y,b.r+7));
       // 3. FJELLSIDA på innsiden av sikksakken. Den ligger ut+120 inn med
       //    vilje: båndet er en SPERRE for vegetasjon, og skal det stå trær
       //    «tettest på fjellsida» må det finnes en stripe mellom asfalten og
@@ -3415,21 +3520,94 @@ const THEMES={
       // bruintervallet som har kerb i det hele tatt (maks |smoothCurv| er 0,064
       // her, så dette er slake kurver), og fysikken leser ikke kerbene — de er
       // maling, som alt annet i dette steget.
-      const INN=s.TW+5, UT=s.TW+30, SKYGGE=s.TW+74;
-      // Skyggen FØRST og bredere enn dekket, så dekket legger seg oppå og det
-      // ikke kan bli en skjøt mellom dem.
+      const INN=s.TW+5, UT=s.TW+30, BJ=5, YK=UT+BJ;
+      const j0=Math.round(B.t0*s.PN), j1=Math.round(B.t1*s.PN);
+      function pkt(i,d){
+        const a=s.PATH[i%s.PN], h=s.heading[i%s.PN];
+        return [a[0]-Math.sin(h)*d+s.ox, a[1]+Math.cos(h)*d+s.oy];
+      }
+      // ── SLAGSKYGGEN ───────────────────────────────────────────────────────
+      // Det er skyggen som sier at dekket står OVER vannet, og den må ha
+      // RETNING for å gjøre det. Den gamle var et symmetrisk mørkt bånd på
+      // begge sider, og et mørkt bånd langs en vei er en grøft eller en
+      // veikant — det var halve grunnen til at brua leste som en voll.
       //
-      // Skyggen er ikke stemning, den er det som gjør brua LESBAR. Dekket måler
-      // 1,29:1 mot vannet under — altså ingenting; et grått dekke over en grå-
-      // blå fjord er én flate. `rgba(0,0,0,.38)` over vannet gir #385b68, som
-      // er 2,13:1 mot vannet og 2,75:1 mot dekket, og det er den mørke renna på
-      // hver side som sier at dekket ligger OVER noe. Alfaen er den høyeste av
-      // de fire målte som fortsatt leser som skygge og ikke som et svart hull.
-      baand(B.t0,B.t1,INN,SKYGGE,'rgba(0,0,0,.38)');
+      // Retningen er bilskyggens: `drawCarShadow` forskyver skyggen (1,5, 2,2)
+      // i VERDEN, altså står sola fast oppe til venstre. Én sol for alt på
+      // banen; en bru som kaster skyggen en annen vei enn bilene som kjører
+      // over den, ville sett påklistret ut.
+      //
+      // Høyden går fra 0 på landkarene til HOYDE midt over sundet, så skyggen
+      // vokser ut av dekket der brua løfter seg fra land og ikke begynner som
+      // en hard kloss. Alfaen er den målte fra før: .38 over vannet gir
+      // #385b68, 2,13:1 mot vannet.
+      const SOL=[1.5/Math.hypot(1.5,2.2), 2.2/Math.hypot(1.5,2.2)], HOYDE=22;
+      const LK=0.006*s.PN, RAMPE=0.012*s.PN;
+      function hoyde(i){
+        const k=Math.min(i-j0,j1-i);
+        return HOYDE*Math.max(0,Math.min(1,(k-LK)/RAMPE));
+      }
+      // Fundamentene: ett par per ~150 px der brua står i full høyde. Lagt på
+      // buelengde og ikke på indeks, så avstanden er lik selv der PATH-punktene
+      // ligger tettere.
+      const pilarer=[];
+      { let akk=0;
+        for(let i=j0+1;i<=j1;i++){
+          const a=s.PATH[(i-1)%s.PN], b2=s.PATH[i%s.PN];
+          akk+=Math.hypot(b2[0]-a[0],b2[1]-a[1]);
+          if(akk>=150 && hoyde(i)>=HOYDE){ akk=0; pilarer.push(i); }
+        } }
+      // Skyggen klippes UTENFOR dekkets fotavtrykk (evenodd: hele bildet minus
+      // bruas omriss). Uten klippet ville den forskjøvne skyggen lagt seg over
+      // selve asfalten — banen skal ikke bli mørkere av at sola står skrått.
+      bx.save();
+      bx.beginPath(); bx.rect(0,0,s.bw,s.bh);
+      for(let i=j0;i<=j1;i++){ const q=pkt(i,YK); if(i===j0) bx.moveTo(q[0],q[1]); else bx.lineTo(q[0],q[1]); }
+      for(let i=j1;i>=j0;i--){ const q=pkt(i,-YK); bx.lineTo(q[0],q[1]); }
+      bx.closePath(); bx.clip('evenodd');
+      bx.fillStyle='rgba(0,0,0,.38)';
+      bx.beginPath();
+      for(let i=j0;i<=j1;i++){ const q=pkt(i,YK), z=hoyde(i);
+        if(i===j0) bx.moveTo(q[0]+SOL[0]*z,q[1]+SOL[1]*z); else bx.lineTo(q[0]+SOL[0]*z,q[1]+SOL[1]*z); }
+      for(let i=j1;i>=j0;i--){ const q=pkt(i,-YK), z=hoyde(i); bx.lineTo(q[0]+SOL[0]*z,q[1]+SOL[1]*z); }
+      bx.closePath(); bx.fill();
+      // Pilarene kaster en søyle av skygge fra foten og ut, samme retning.
+      bx.strokeStyle='rgba(0,0,0,.38)'; bx.lineWidth=14; bx.lineCap='round';
+      pilarer.forEach(function(i){
+        [1,-1].forEach(function(side){
+          const q=pkt(i,side*(YK+4));
+          bx.beginPath(); bx.moveTo(q[0],q[1]);
+          bx.lineTo(q[0]+SOL[0]*HOYDE,q[1]+SOL[1]*HOYDE); bx.stroke();
+        });
+      });
+      bx.restore();
+      // ── FUNDAMENTENE ──────────────────────────────────────────────────────
+      // En foot som stikker 10 px ut forbi bjelken, i vannet. Tegnes FØR
+      // dekket, så dekket og bjelken legger seg over den indre delen og bare
+      // nesa ut i vannet synes — slik et fundament ser ut ovenfra.
+      pilarer.forEach(function(i){
+        const h=s.heading[i%s.PN];
+        [1,-1].forEach(function(side){
+          const q=pkt(i,side*(YK-2));
+          bx.save(); bx.translate(q[0],q[1]); bx.rotate(h);
+          bx.fillStyle=P.pilar; bx.strokeStyle=P.bjelke; bx.lineWidth=1.6;
+          bx.beginPath();
+          if(bx.roundRect) bx.roundRect(-10,side>0?-2:-10,20,12,4); else bx.rect(-10,side>0?-2:-10,20,12);
+          bx.fill(); bx.stroke();
+          bx.restore();
+        });
+      });
       baand(B.t0,B.t1,INN,UT,P.dekke);
+      // ── KANTBJELKEN ───────────────────────────────────────────────────────
+      // Et mørkt bånd UTENFOR rekkverket. En veikant slutter i grus eller
+      // gress; en bru slutter i en bjelke, og det er den som sier
+      // «konstruksjon». Den bærer også kontrasten mot vannet (3,05:1) og mot
+      // dekket (3,93:1) som dekket selv ikke har (1,29:1 mot vannet).
+      baand(B.t0,B.t1,UT,YK,P.bjelke);
       // Landkar i hver ende: dekket 12 px bredere over 0,006 av runden (≈62 px).
       // Et dekke som bare slutter midt i lyngen leses som at veien er malt grå
-      // et stykke; en bredere kloss i enden leses som at brua lander.
+      // et stykke; en bredere kloss i enden leses som at brua lander. Tegnes
+      // ETTER bjelken, så bjelken spenner MELLOM landkarene.
       baand(B.t0,B.t0+0.006,INN,UT+12,P.dekke);
       baand(B.t1-0.006,B.t1,INN,UT+12,P.dekke);
       // Rekkverket får armcoens tre-strøks-behandling, og det er en MÅLING:
