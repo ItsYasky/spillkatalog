@@ -273,7 +273,7 @@ Ren presentasjon: leser tilstand, endrer ikke fysikk, AI, geometri eller hvordan
 
 | Steg | Status | Commit | Innhold | Test |
 |---|---|---|---|---|
-| A | ferdig | (neste commit) | Ekte startlys i stedet for 3-2-1: fem røde lamper øverst (gantry 196 px, unna ledertavla), én per sekund, så en TILFELDIG pause 0,2–3,0 s (12–180 steg) før alle slukkes og `state='playing'`. Pausen trekkes fra en egen `mulberry32` (`lysRng`), aldri `Math.random`, så AI-simen er urørt. Tellingen går nå OPP (`cntTimer` 0 → 300+`lysPause`). Mørkt gantry toner ut 0,75 s etter starten. Tyvstart-straff i `SENERE.md` | ny `test_lopsoyeblikk.js` (37/37, 3 mutasjoner bet), `ai_feltdiff` 56/56 bit-identisk mot FJORD E, `test_banegeometri.js` uendret på 14, hele suiten grønn, `maalinger/lopsoyeblikk/A_maalinger.txt` (0,023 ms per bilde) |
+| A | ferdig | `5e032e1` | Ekte startlys i stedet for 3-2-1: fem røde lamper øverst (gantry 196 px, unna ledertavla), én per sekund, så en TILFELDIG pause 0,2–3,0 s (12–180 steg) før alle slukkes og `state='playing'`. Pausen trekkes fra en egen `mulberry32` (`lysRng`), aldri `Math.random`, så AI-simen er urørt. Tellingen går nå OPP (`cntTimer` 0 → 300+`lysPause`). Mørkt gantry toner ut 0,75 s etter starten. Tyvstart-straff i `SENERE.md` | ny `test_lopsoyeblikk.js` (37/37, 3 mutasjoner bet), `ai_feltdiff` 56/56 bit-identisk mot FJORD E, `test_banegeometri.js` uendret på 14, hele suiten grønn, `maalinger/lopsoyeblikk/A_maalinger.txt` (0,023 ms per bilde) |
 | B | ikke startet | — | SISTE RUNDE, rutete flagg, posisjonsglimt | — |
 
 > Avvik, målinger og begrunnelser for dette avsnittet: se `DAGBOK.md`.

@@ -2486,7 +2486,7 @@ Byggetiden er **24,1 ms** for FJORD (26,1 i D1 — GC-støy, lærdom 7), sum
 
 | Steg | Status | Commit | Innhold | Test |
 |---|---|---|---|---|
-| A | ferdig | (neste commit) | Ekte startlys med tilfeldig pause | `test_lopsoyeblikk.js` (37/37), AI-sim bit-identisk |
+| A | ferdig | `5e032e1` | Ekte startlys med tilfeldig pause | `test_lopsoyeblikk.js` (37/37), AI-sim bit-identisk |
 
 **Avvik verdt å vite i steg A:**
 
