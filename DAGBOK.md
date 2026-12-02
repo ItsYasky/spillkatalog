@@ -2487,6 +2487,7 @@ Byggetiden er **24,1 ms** for FJORD (26,1 i D1 — GC-støy, lærdom 7), sum
 | Steg | Status | Commit | Innhold | Test |
 |---|---|---|---|---|
 | A | ferdig | `5e032e1` | Ekte startlys med tilfeldig pause | `test_lopsoyeblikk.js` (37/37), AI-sim bit-identisk |
+| B | ferdig | (neste commit) | SISTE RUNDE, rutete flagg, posisjonsglimt | `test_lopsoyeblikk.js` (56/56), AI-sim bit-identisk |
 
 **Avvik verdt å vite i steg A:**
 
@@ -2516,6 +2517,36 @@ Byggetiden er **24,1 ms** for FJORD (26,1 i D1 — GC-støy, lærdom 7), sum
    `fps --t`: `fps` måler i `state='playing'`, der gantryet ikke tegnes. En
    vekselvis måling av hele `draw()` med og uten gantry ga ingen forskjell
    over timerens oppløsning.
+
+**Avvik verdt å vite i steg B:**
+
+1. **Spillerens målpassering fikk en MÅLFASE på 1,5 s.** `state='win'` settes
+   i samme steg som spilleren krysser streken, og pallen dekket alt med en
+   gang — et flagg «ved målstreken» uten å dekke ledertavla eller tida var da
+   umulig. Nå står løpet, HUD-en og ledertavla i `MAAL_FASE`=90 steg av
+   `'win'` med det rutete flagget, og pallen toner inn etterpå. `state`,
+   `finalizeResults()` og når de skjer er URØRT — bare tegningen venter.
+   Tastene på resultatskjermen virker som før også i målfasen (se SENERE).
+2. **`teamInk` holder ikke på HUD-stripa.** Garantien er målt mot TEAM_BGS
+   (menybakgrunnene), men HUD-stripa er `rgba(5,7,10,.92)` over banen, og
+   komponert mot hvitt er den `#191b1e` — lysere. 7 av 10 lag landet på
+   4,05–4,36:1. `glimtInk` er teamInk lysnet bare til den holder (verst
+   NORDHAV 4,58:1), samme `inkFor` som podiumInk bruker mot resultatskjermen.
+3. **−N er `#f87171`, ikke spillets vanlige `#ef4444`.** Den røde måler 4,13:1
+   mot HUD-stripa over hvitt; `#f87171` er samme familie og 6,24:1.
+4. **Glimtet kommer på steg 31, ikke 30.** Steget som SER den nye plassen
+   nullstiller kandidaten; så må den stå `GLIMT_HOLD`=30 steg. Testen låser
+   det eksakte tallet, og en plass som bytter hvert 29. steg gir ingen glimt.
+5. **Tellerne `sisteN`/`lederN` er tellere og ikke flagg.** Første utgave av
+   testen talte endringer i et flagg, og mutasjonen «fjern sperra» slapp
+   gjennom på den sjekken (bare varigheten røpet den) — lærdom 10 i praksis.
+   Nå teller koden hver gang banneret settes, og sperra er at telleren er 0.
+6. **Lederflagget har tekst («LEDEREN I MÅL»)**, ikke bare flagget, fordi et
+   rutete flagg mens du fortsatt kjører ellers kan leses som at DU er ferdig.
+   Går det samtidig med SISTE RUNDE, vinner lederflagget.
+7. **Kostnaden er målt direkte** på `drawOyBanner` og som forskjell på hele
+   `draw()` for glimtet, ikke med `fps --t`: effektene er tidsstyrte og
+   synes ikke i en vanlig `fps`-kjøring. Verst 0,015 ms.
 
 ### ASTEROIDER (`asteroids.html`)
 

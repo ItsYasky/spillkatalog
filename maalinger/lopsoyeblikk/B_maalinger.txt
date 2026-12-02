@@ -1,0 +1,21 @@
+Pakke 1 steg B — SISTE RUNDE, rutete flagg, posisjonsglimt. Målt 2026-12-02.
+
+── Kostnad per bilde (Chrome headless, MONTE SPIRA t=0,30) ──
+drawOyBanner SISTE RUNDE (hvitt flagg)    0,0084 ms   (snitt over 5000 kall)
+drawOyBanner LEDEREN I MÅL (rutete)       0,0153 ms
+drawOyBanner I MÅL (rutete, målfasen)     0,0144 ms
+posisjonsglimt, forskjell på hele draw()  0,0009 ms   (20 vekselvise blokker à 150 bilder)
+Budsjett 0,3 ms per effekt: verste er 0,015 ms, altså 20x margin.
+
+── Tekstkontrast (spillets contrastRatio, verste bakgrunn = feltet komponert over hvitt) ──
+bannertekst #f1f5f9, 14 px, mot rgba(5,7,10,.82) over hvitt = #323436   11,41:1
+−N  #f87171, 13 px, mot HUD-stripa rgba(5,7,10,.92) over hvitt = #191b1e  6,24:1
++N  glimtInk(lagfarge), 13 px, mot #191b1e — verst NORDHAV               4,58:1
+    teamInk alene holder IKKE for 7 av 10 lag mot HUD-stripa:
+    VULCANA 4,12 · NORDHAV 4,24 · AURUM 4,36 · ONYX 4,13 · VERDANT 4,25 · SAHRA 4,28 · LONGWEI 4,05
+    glimtInk = teamInk lysnet bare til 4,5:1 holder (samme inkFor som podiumInk).
+
+── AI-simuleringen ──
+maalinger/ai_baseline_fjord_E.json mot maalinger/ai_baseline_lopsoyeblikk_B.json:
+56 konfigurasjoner × 16 felt, 0 endret. tickOyeblikk() kjøres i update() under
+simen, men leser bare og trekker aldri fra Math.random.

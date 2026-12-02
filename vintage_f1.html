@@ -4452,6 +4452,13 @@ function teamInk(hex){ return inkFor(hex,TEAM_BGS,inkCache); }
 // enn UI_BG. teamInk sin garanti holder derfor ikke her (se
 // test_meny_kontrast.js, steg D): et eget merke mot denne bakgrunnen.
 const RESULT_BG_WORST='#232527';
+// HUD-stripa (rgba(5,7,10,.92)) komponert mot hvitt. Lysere enn TEAM_BGS, så
+// teamInk sin garanti dekker ikke tekst som står der — samme felle som
+// resultatskjermen over. glimtInk er teamInk der den holder, og lysnes bare
+// for de lagene der den ikke gjør det.
+const HUD_BG_WORST='#191b1e';
+const glimtInkCache={};
+function glimtInk(hex){ return inkFor(teamInk(hex),HUD_BG_WORST,glimtInkCache); }
 const podiumInkCache={};
 function podiumInk(hex){ return inkFor(hex,RESULT_BG_WORST,podiumInkCache); }
 const DRIVERS_PER_TEAM=2, NUM_CARS=TEAMS.length*DRIVERS_PER_TEAM; // 20
@@ -5059,6 +5066,90 @@ function drawStartLys(tent,alfa){
   ctx.restore();
 }
 
+// ── Løpsøyeblikkene: SISTE RUNDE, rutete flagg og posisjonsglimt ──────────
+// REN PRESENTASJON. tickOyeblikk() kalles fra update(), men bare for å
+// LESE tilstand (player.lap, c.finished, player.place) og telle ned egne
+// tidtakere — den skriver aldri til en bil og trekker aldri fra
+// Math.random, så AI-simuleringen (som kjører update() med sådd Math.random)
+// er bit-identisk. Tidtakerne teller STEG og ikke bilder, så pausemenyen
+// fryser dem sammen med alt annet.
+const SISTE_RUNDE_STEG=120;       // ~2 s
+const LEDER_FLAGG_STEG=180;       // 3 s: vinneren er i mål, du kjører fortsatt
+const MAAL_FASE=90;               // 1,5 s med rutete flagg over løpet før pallen
+const GLIMT_HOLD=30;              // ~0,5 s: plassen må STÅ før den vises
+const GLIMT_STEG=90;              // 1,5 s synlig
+// Tekstfargene, målt mot verste bakgrunn de kan stå på (se test_lopsoyeblikk):
+// banneret er rgba(5,7,10,.82) over banen, komponert mot hvitt = #323436;
+// HUD-stripa er rgba(5,7,10,.92), komponert mot hvitt = #191b1e.
+const OY_PANEL='rgba(5,7,10,.82)';
+const OY_TEKST='#f1f5f9';         // 11,0:1 mot banneret
+// −1 i rødt. Ikke spillets vanlige #ef4444: den måler bare 4,13:1 mot
+// HUD-stripa komponert mot hvitt. #f87171 er samme rødfamilie og 6,1:1.
+const GLIMT_TAP='#f87171';
+const OY={ sisteT:0, sisteN:0, lederT:0, lederN:0, glimt:null, stabil:null, kand:null, kandT:0 };
+function nullstillOyeblikk(){
+  OY.sisteT=0; OY.sisteN=0; OY.lederT=0; OY.lederN=0;
+  OY.glimt=null; OY.stabil=null; OY.kand=null; OY.kandT=0;
+}
+function tickOyeblikk(){
+  if(OY.sisteT>0) OY.sisteT--;
+  if(OY.lederT>0) OY.lederT--;
+  if(OY.glimt){ OY.glimt.t--; if(OY.glimt.t<=0) OY.glimt=null; }
+  if(!player || player.finished) return;   // ingenting av dette på avkjølingsrunden
+  // SISTE RUNDE: én gang, i det spilleren krysser streken inn på siste runde.
+  // `sisteN` TELLER hvor mange ganger banneret er satt, og sperra er at den
+  // må være 0. Teller og ikke flagg, så en test kan se om sperra holder:
+  // uten den ville banneret blitt satt på nytt hvert steg resten av runden.
+  if(OY.sisteN===0 && LAPS>1 && player.lap===LAPS-1){ OY.sisteN++; OY.sisteT=SISTE_RUNDE_STEG; }
+  // Rutete flagg når VINNEREN går i mål. Er det spilleren selv, går state
+  // til 'win' i samme steg og flagget tegnes av målfasen i stedet.
+  if(OY.lederN===0){
+    for(let i=0;i<cars.length;i++) if(cars[i].finished && !cars[i].isPlayer){ OY.lederN++; OY.lederT=LEDER_FLAGG_STEG; break; }
+  }
+  // Posisjonsglimtet. En ny plass må ha STÅTT i GLIMT_HOLD steg før den
+  // regnes som tatt eller tapt — ellers blinker +1/−1 i hver side-ved-side-
+  // duell, der rekkefølgen kan bytte flere ganger i sekundet.
+  const p=player.place;
+  if(OY.stabil==null){ OY.stabil=p; OY.kand=p; OY.kandT=0; return; }
+  if(p!==OY.kand){ OY.kand=p; OY.kandT=0; return; }
+  if(OY.kandT<GLIMT_HOLD) OY.kandT++;
+  if(OY.kandT>=GLIMT_HOLD && OY.kand!==OY.stabil){
+    OY.glimt={ d:OY.stabil-OY.kand, t:GLIMT_STEG };   // positiv = plasser tatt
+    OY.stabil=OY.kand;
+  }
+}
+// Et flagg som vaier: ti loddrette striper som henger fast i stanga og
+// bølger mer jo lenger ut de er. Rutete = svart på hvitt, ellers hvitt.
+function drawFlagg(x,y,rutete,t){
+  const N=10, SW=3, FH=20;
+  ctx.fillStyle='#94a3b8'; ctx.fillRect(x-2,y-4,2,FH+16);          // stanga
+  for(let i=0;i<N;i++){
+    const dy=Math.sin(t*0.16-i*0.7)*2.6*(i/N);
+    const sx=x+i*SW, sy=y+dy;
+    ctx.fillStyle='#f1f5f9'; ctx.fillRect(sx,sy,SW+0.6,FH);
+    if(rutete){
+      ctx.fillStyle='#0b0d12';
+      const kol=Math.floor(i/2);
+      for(let r=0;r<5;r++) if((r+kol)%2===0) ctx.fillRect(sx,sy+r*4,SW+0.6,4);
+    }
+  }
+}
+// Banneret midt på banevisningen: y 190–234, x 160–360. Det er under
+// toast-stabelen (HY+34+i·16), utenfor ledertavla (x>395, y<175), og langt
+// unna tida og rundetelleren i toppstripa.
+function drawOyBanner(tekst,rutete,t,alfa){
+  const w=200, h=44, x0=W/2-w/2, y0=190;
+  ctx.save(); ctx.globalAlpha=alfa;
+  ctx.fillStyle=OY_PANEL; ctx.fillRect(x0,y0,w,h);
+  drawFlagg(x0+16,y0+12,rutete,t);
+  ctx.fillStyle=OY_TEKST; ctx.font='bold 14px Courier New';
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillText(tekst,x0+58,y0+h/2);
+  ctx.restore();
+}
+// Inn- og uttoning over 12 steg i hver ende, så banneret ikke smeller inn.
+function oyAlfa(igjen,total){ return Math.max(0,Math.min(1,igjen/12,(total-igjen)/12+0.25)); }
+
 function startRace(){
   TR=TRACKS[trackSel];
   todIdx=resolveTodIdx(TR);
@@ -5067,6 +5158,7 @@ function startRace(){
   particles=[]; texts=[]; confetti=[]; toasts=[]; shake=0; winTimer=0; raceTime=0;
   bestSector=[Infinity,Infinity,Infinity]; bestLap=Infinity; finalResults=null;
   state='countdown'; cntTimer=0; lysPause=trekkLysPause();
+  nullstillOyeblikk();
 }
 
 function startPractice(){
@@ -6183,6 +6275,7 @@ function update(){
   camX+=(player.x-camX)*.14;
   camY+=(player.y-camY)*.14;
   camAngle+=wrapPi(player.angle-camAngle)*.12;
+  if(state==='playing') tickOyeblikk();
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -7362,7 +7455,10 @@ function draw(){
   // ceremony. Hiding this whole block is the real fix (bumping the overlay
   // to fully opaque would've worked too, but would've lost the subtle crowd/
   // track backdrop the win screen is drawn over).
-  if(state!=='win'){
+  // Unntak: de første MAAL_FASE stegene av 'win' er målfasen — løpet står
+  // fortsatt på skjermen med HUD og ledertavle, og det rutete flagget vaier.
+  const maalFase=state==='win' && winTimer<MAAL_FASE;
+  if(state!=='win' || maalFase){
   ctx.fillStyle='rgba(5,7,10,.92)'; ctx.fillRect(0,0,W,HY);
   ctx.fillStyle=TEAMS[0].color; ctx.fillRect(0,HY-3,W,3);
   ctx.textBaseline='middle';
@@ -7385,6 +7481,17 @@ function draw(){
     // Toppfeltet er bare 50 px høyt, så dette er den eneste ledige linja som
     // ikke kolliderer med rundetelleren i midten eller farten til høyre.
     ctx.fillStyle=posClr; ctx.font='bold '+(player.place>=10?18:22)+'px Courier New'; ctx.textAlign='left'; ctx.fillText(posLbl,8,HY/2-5);
+    // Posisjonsglimtet står rett til høyre for P-merket — der øyet alt er når
+    // det leser plassen. +N i lagets egen tekstfarge, −N i rødt. Måles mot
+    // HUD-stripa komponert mot hvitt (#191b1e), ikke mot UI_BG.
+    if(OY.glimt && state==='playing'){
+      const g=OY.glimt, pw=ctx.measureText(posLbl).width;
+      ctx.globalAlpha=Math.min(1,g.t/15);
+      ctx.fillStyle=g.d>0?glimtInk(player.team.color):GLIMT_TAP;
+      ctx.font='bold 13px Courier New';
+      ctx.fillText(g.d>0?`+${g.d}`:`−${-g.d}`,8+pw+6,HY/2-5);
+      ctx.globalAlpha=1;
+    }
     // ── tidsgap, som på en tidtakingsskjerm ──
     // Begge gapene står på samme linje fordi det ikke finnes to ledige linjer
     // under P-merket. Fargen gjelder bare gapet FORAN: den sier om du tar inn
@@ -7490,6 +7597,15 @@ function draw(){
   if(state==='countdown') drawStartLys(startLysTent(),1);
   else if(state==='playing' && raceTime<45) drawStartLys(0,1-raceTime/45);
 
+  // Løpsøyeblikkene. Lederflagget går foran SISTE RUNDE om begge skulle
+  // være oppe samtidig — da er det uansett din siste runde.
+  if(state==='playing'){
+    if(OY.lederT>0) drawOyBanner('LEDEREN I MÅL',true,raceTime,oyAlfa(OY.lederT,LEDER_FLAGG_STEG));
+    else if(OY.sisteT>0) drawOyBanner('SISTE RUNDE',false,raceTime,oyAlfa(OY.sisteT,SISTE_RUNDE_STEG));
+  } else if(maalFase){
+    drawOyBanner('I MÅL',true,raceTime+winTimer,Math.min(1,winTimer/8+0.25));
+  }
+
   // ── spøkelsespanel (øving) ──
   // Plassen ledertavla har i løp står tom i øving, og Δ-tiden hører hjemme
   // nettopp her og ikke i toppfeltet: feltet er bare 50 px høyt og alt fullt
@@ -7582,7 +7698,10 @@ function draw(){
   // left, 1st centre/tallest, 3rd right) each carrying a team-colour car
   // blob and flag, with a gold trophy pulsing over P1, confetti layered on
   // top for the win case.
-  if(state==='win'){
+  if(state==='win' && !maalFase){
+    // Pallen toner inn over 15 steg etter målfasen, så skiftet fra løpet
+    // ikke er et hardt kutt.
+    ctx.save(); ctx.globalAlpha=Math.min(1,(winTimer-MAAL_FASE)/15+0.2);
     ctx.fillStyle='rgba(5,7,10,.88)'; ctx.fillRect(0,0,W,H);
     ctx.textAlign='center'; ctx.textBaseline='middle';
     // Rekkefølgen kommer fra finalizeResults(), ikke fra c.place: c.place
@@ -7742,6 +7861,7 @@ function draw(){
       ctx.restore();
     });
     ctx.globalAlpha=1;
+    ctx.restore();   // inntoningen fra toppen av blokka
   }
 
   // ── pausemeny ────────────────────────────────────────────────────────

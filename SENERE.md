@@ -88,6 +88,9 @@ høyst én linje under som sier hvor i koden det gjelder.
 - [GRAND PRIX] Tyvstart-straff: med ekte startlys (pakke 1 steg A) kan spilleren holde gassen mens lampene lyser, men bilen står fast til `state='playing'` uansett, så det finnes ingen tyvstart å straffe. En regel (f.eks. gass i det lysene går = straffetid, eller registrert reaksjonstid i resultatet) er en regelendring og ikke presentasjon – middels – 2026-11-30
   `update()`: `if(state==='countdown'){…return;}` — tastene leses ikke før starten.
 
+- [GRAND PRIX] Tastene virker på resultatskjermen også i målfasen (de første 1,5 s av `'win'`, før pallen vises): ENTER der starter løpet på nytt uten at menyen er synlig. Å sperre dem bryter `test_pause.js` test 10–13 (de setter `state='win'` med `winTimer=0`), så det er en egen avgjørelse – liten – 2026-12-02
+  keydown-grenen `if(state==='win')` og `MAAL_FASE` i `vintage_f1.html`.
+
 ## Arkaden (felles)
 
 - [ARKADE] Del 1: felles `arkade.js` med løkke, taster, pause, lagring og farger, tatt i bruk i de andre spillene – stor – 2026-10-30
